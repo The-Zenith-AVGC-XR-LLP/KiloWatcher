@@ -25,7 +25,7 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, config, db, report, tariffs
+from . import __version__, config, db, report, tariffs, world
 
 log = logging.getLogger("kilowatcher.lan")
 DISCOVER_MSG = b"KILOWATCHER_DISCOVER_V1"
@@ -328,6 +328,7 @@ def pcs_overview(sampler, poller: RemotePoller, cloud=None) -> dict:
     month_cost = tariffs.pc_month_cost(m_month, s) + sum(d["month"]["cost"] for d in same_cur)
     proj_cost = tariffs.pc_month_cost(m_proj, s) + sum(d["projection"]["cost"] for d in same_cur)
     every = meter + away
+    my_g = world.co2_intensity(s)[0]
     combined = {
         "now_w": round(sum((d["now"].get("total_w") or 0) for d in every
                            if d in meter or (time.time() - float(d.get("updated") or 0)) < 900), 1),
@@ -335,6 +336,9 @@ def pcs_overview(sampler, poller: RemotePoller, cloud=None) -> dict:
         "month_kwh": round(sum(d["month"]["kwh"] for d in every), 3),
         "proj_kwh": round(sum(d["projection"]["kwh"] for d in every), 1),
         "month_cost": round(month_cost, 2), "proj_cost": round(proj_cost, 2),
+        # each PC uses its own grid figure; older versions send no co2_kg, use ours
+        "month_co2_kg": round(sum(d["month"].get("co2_kg", d["month"]["kwh"] * my_g / 1000)
+                                  for d in every), 2),
         "symbol": my_sym, "online": sum(1 for r in rows if r["ok"]), "total": len(rows),
         "other_currency": [{"name": d.get("name"), "symbol": d.get("symbol"),
                             "month_cost": d["month"]["cost"]} for d in other_cur],

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from . import config, db, tariffs
+from . import config, db, tariffs, world
 
 
 def _merge_pending(sampler):
@@ -37,6 +37,10 @@ def overview(sampler=None) -> dict:
     month = today.strftime("%Y-%m")
     since = (today.replace(day=1) - dt.timedelta(days=400)).strftime("%Y-%m-%d")
     days = daily_kwh(sampler, since)
+    g_kwh, g_src = world.co2_intensity(s)
+
+    def kg(kwh: float) -> float:
+        return round(kwh * g_kwh / 1000, 3)
 
     # cost per day = marginal increase of that month's bill (slabs are monthly)
     series, running = [], {}
@@ -49,7 +53,7 @@ def overview(sampler=None) -> dict:
         if before == 0 and s.get("include_fixed_in_pc_cost"):
             cost = tariffs.pc_month_cost(after, s)  # fixed charge lands on the 1st day
         series.append({"day": day, **{k: round(v, 4) for k, v in days[day].items()},
-                       "cost": round(cost, 2)})
+                       "cost": round(cost, 2), "co2_kg": kg(days[day]["kwh"])})
 
     month_kwh = running.get(month, 0.0)
     today_kwh = days.get(today.isoformat(), {}).get("kwh", 0.0)
@@ -72,16 +76,20 @@ def overview(sampler=None) -> dict:
     months: dict[str, float] = {}
     for x in series:
         months[x["day"][:7]] = months.get(x["day"][:7], 0.0) + x["kwh"]
-    monthly = [{"month": m, "kwh": round(k, 3), "cost": round(tariffs.pc_month_cost(k, s), 2)}
+    monthly = [{"month": m, "kwh": round(k, 3), "cost": round(tariffs.pc_month_cost(k, s), 2),
+                "co2_kg": kg(k)}
                for m, k in sorted(months.items())]
 
     return {
         "now": sampler.current if sampler else {},
-        "today": {"kwh": round(today_kwh, 3), "cost": round(today_cost, 2)},
+        "today": {"kwh": round(today_kwh, 3), "cost": round(today_cost, 2),
+                  "co2_kg": kg(today_kwh)},
         "month": {"kwh": round(month_kwh, 3), "cost": round(month_cost, 2),
-                  "avg_rate": round(month_cost / month_kwh, 3) if month_kwh else None},
+                  "avg_rate": round(month_cost / month_kwh, 3) if month_kwh else None,
+                  "co2_kg": kg(month_kwh)},
         "projection": {"kwh": round(proj_kwh, 1), "cost": round(proj_cost, 2),
-                       "uptime_pct": round(uptime * 100, 1)},
+                       "uptime_pct": round(uptime * 100, 1), "co2_kg": kg(proj_kwh)},
+        "co2": {"g_per_kwh": g_kwh, "source": g_src},
         "daily": series[-60:],
         "monthly": monthly[-12:],
         "currency": t.get("currency"), "symbol": t.get("symbol"),
@@ -114,6 +122,7 @@ def apps(sampler=None, period: str = "today") -> dict:
     rate = tariffs.pc_month_cost(month_kwh, s) / month_kwh if month_kwh > 0 else \
         tariffs.pc_month_cost(1.0, s)
     total = sum(sum(v) for v in agg.values()) or 1.0
+    g_kwh = world.co2_intensity(s)[0]
     rows = []
     for app, (c, g, b) in agg.items():
         kwh = (c + g + b) / 1000
@@ -122,7 +131,8 @@ def apps(sampler=None, period: str = "today") -> dict:
         rows.append({"app": app, "cpu_kwh": round(c / 1000, 4), "gpu_kwh": round(g / 1000, 4),
                      "base_kwh": round(b / 1000, 4), "kwh": round(kwh, 4),
                      "share_pct": round(100 * (c + g + b) / total, 2),
-                     "cost": round(kwh * rate, 2)})
+                     "cost": round(kwh * rate, 2),
+                     "co2_g": round(kwh * g_kwh, 1)})
     rows.sort(key=lambda r: -r["kwh"])
-    return {"period": period, "from": lo, "to": hi, "rate": round(rate, 3),
+    return {"period": period, "from": lo, "to": hi, "rate": round(rate, 3), "co2_g_per_kwh": g_kwh,
             "symbol": s["tariff"].get("symbol"), "rows": rows[:100]}

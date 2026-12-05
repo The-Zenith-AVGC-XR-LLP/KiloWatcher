@@ -44,3 +44,11 @@ def test_country_detail_lists_regions_and_providers():
     assert any(p["id"] == "msedcl" for p in mh["providers"])
     with pytest.raises(KeyError):
         world.country_detail("XX")
+
+
+def test_co2_intensity():
+    from kilowatcher import world
+    assert set(world.CO2_G_PER_KWH) == set(world.COUNTRIES)
+    assert world.co2_intensity({"country": "IN"}) == (710.0, "India grid average")
+    assert world.co2_intensity({"country": "FR", "co2_g_per_kwh": 25})[0] == 25.0
+    assert world.co2_intensity({"country": "", "tariff_preset": "US-CA"})[0] == 370.0

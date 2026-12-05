@@ -60,6 +60,7 @@ DEFAULTS: dict = {
     "tariff_confirmed": False,   # user said "yes, that's mine" or picked one
     "household_other_kwh": 0.0,  # rest of the home's monthly kWh (decides the slab you are in)
     "include_fixed_in_pc_cost": False,
+    "co2_g_per_kwh": 0.0,         # 0 = typical grid figure for the country (world.py)
     # --- LAN multi-PC monitoring ---
     "pc_name": os.environ.get("COMPUTERNAME", "This PC"),
     "lan_share_enabled": False,   # serve a read-only summary to other Kilowatchers on the LAN

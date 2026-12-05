@@ -91,6 +91,40 @@ COUNTRIES: dict[str, tuple] = {
     "NZ": ("New Zealand", "NZD", "NZ$", 0.38, 60.0),
 }
 
+
+# Grid carbon intensity, g CO2 per kWh of electricity generated: APPROXIMATE yearly
+# averages (2023/24, in line with Ember / IEA country data). The PC itself emits nothing;
+# this is what the power stations release to make the electricity it uses.
+WORLD_AVG_CO2 = 480.0
+CO2_G_PER_KWH: dict[str, float] = {
+    "IN": 710, "PK": 400, "BD": 590, "LK": 500, "NP": 20, "CN": 560, "JP": 480, "KR": 430,
+    "TW": 560, "HK": 680, "SG": 470, "MY": 590, "TH": 500, "VN": 470, "PH": 610, "ID": 680,
+    "AE": 410, "SA": 560, "QA": 490, "KW": 570, "OM": 490, "BH": 600, "IL": 560, "TR": 420,
+    "GB": 210, "IE": 280, "DE": 350, "FR": 55, "ES": 150, "IT": 290, "PT": 140, "NL": 270,
+    "BE": 140, "LU": 90, "AT": 100, "CH": 40, "DK": 140, "SE": 40, "NO": 30, "FI": 80,
+    "IS": 30, "PL": 660, "CZ": 430, "SK": 110, "HU": 200, "RO": 240, "BG": 330, "GR": 310,
+    "HR": 200, "SI": 230, "RS": 600, "EE": 410, "LV": 120, "LT": 150, "UA": 260,
+    "ZA": 710, "NG": 430, "KE": 90, "EG": 470, "MA": 620, "GH": 480,
+    "US": 370, "CA": 120, "MX": 430, "BR": 100, "AR": 340, "CL": 280, "CO": 200, "PE": 270,
+    "AU": 500, "NZ": 110,
+}
+
+
+def co2_intensity(settings: dict) -> tuple[float, str]:
+    """(g CO2 per kWh, where the figure comes from) for the user's settings."""
+    own = float(settings.get("co2_g_per_kwh") or 0)
+    if own > 0:
+        return own, "your figure"
+    cc = (settings.get("country") or "").upper()
+    if cc not in CO2_G_PER_KWH:  # set up before the country picker existed
+        cc = str(settings.get("tariff_preset") or "")[:2].upper()
+    if cc not in CO2_G_PER_KWH:
+        from .config import windows_country
+        cc = windows_country()
+    if cc in CO2_G_PER_KWH:
+        return float(CO2_G_PER_KWH[cc]), f"{COUNTRIES[cc][0]} grid average"
+    return WORLD_AVG_CO2, "world average"
+
 # Regions: country -> {region_code: (name, rate_or_None)}; None = use country rate.
 REGIONS: dict[str, dict[str, tuple]] = {
     "IN": {

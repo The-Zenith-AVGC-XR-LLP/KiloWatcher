@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kilowatcher – see what your PC costs to run</title>
-<meta name="description" content="Free Windows app that shows your PC's electricity use and cost, live and app by app, on your own tariff. Track all your PCs in one place.">
+<meta name="description" content="Free, open-source Windows app that shows your PC's electricity use, cost and CO₂, live and app by app, on your home or office tariff. Track all your PCs in one place.">
 <meta property="og:title" content="Kilowatcher – see what your PC costs to run">
 <meta property="og:description" content="Live watts, kWh and your real electricity bill, app by app. Free for Windows 10 and 11.">
 <meta property="og:image" content="assets/banner.png">
@@ -94,6 +94,50 @@ footer a{color:var(--ink-2)}
 .zen.light{display:none}
 @media (prefers-color-scheme:dark){.zen.dark{display:none}.zen.light{display:block}}
 .hide{display:none!important}
+/* ---------- motion ---------- */
+.hero::before{animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(3%,-2%) rotate(4deg)}100%{transform:translate(-3%,2%) rotate(-3deg)}}
+.hero .logo{animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.pulse{position:absolute;left:0;right:0;top:58%;height:120px;z-index:0;opacity:.55;pointer-events:none}
+.pulse path{fill:none;stroke:url(#pg);stroke-width:2.5;stroke-dasharray:2400;stroke-dashoffset:2400;animation:trace 4.5s linear infinite;filter:drop-shadow(0 0 6px #f47230)}
+@keyframes trace{to{stroke-dashoffset:0}}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:6px 14px 6px 8px;border-radius:99px;font-size:13.5px;
+  background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;text-decoration:none}
+.badge b{background:#00b894;color:#03261e;border-radius:99px;padding:2px 9px;font-size:12px}
+.badge:hover{background:rgba(255,255,255,.16)}
+.hero h1 span{background:linear-gradient(90deg,#fff,#ffd2b8,#f47230,#ffd2b8,#fff);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  transform:translateX(-120%);animation:sweep 3.2s ease-in-out infinite}
+@keyframes sweep{60%,100%{transform:translateX(120%)}}
+.btn.star{background:#24292f;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.btn.star .n{background:rgba(255,255,255,.14);border-radius:8px;padding:2px 8px;font-size:13px}
+.btn.star:hover svg{animation:spin .6s ease}
+@keyframes spin{to{transform:rotate(144deg) scale(1.15)}}
+.shot{animation:rise 1s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(60px) scale(.97)}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:-40px;position:relative;z-index:2}
+.stat{background:var(--surface);border-radius:16px;padding:18px;text-align:center;box-shadow:var(--shadow),inset 0 0 0 1px var(--ring)}
+.stat .v{font-size:30px;font-weight:750;letter-spacing:-.02em;background:linear-gradient(135deg,var(--accent),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .k{font-size:13.5px;color:var(--ink-2)}
+.card{transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(106,76,226,.18),inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.card:hover .ic{animation:pop .5s ease}
+@keyframes pop{50%{transform:scale(1.18) rotate(-6deg)}}
+.gallery figure{transition:transform .3s}.gallery figure:hover{transform:translateY(-4px) scale(1.01)}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.oss{position:relative;overflow:hidden;border-radius:24px;padding:56px 28px;text-align:center;color:#fff;background:#121219;max-width:960px;margin:0 auto}
+.oss::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#6a4ce2,#257de0,#00b894,#f47230,#6a4ce2);opacity:.35;filter:blur(60px);animation:turn 14s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+.oss>*{position:relative}
+.oss h2{color:#fff}.oss .sub{color:rgba(255,255,255,.8)}
+.oss .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 28px}
+.oss .chips span{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);border-radius:99px;padding:6px 14px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -102,22 +146,37 @@ footer a{color:var(--ink-2)}
   <a class="brand" href="#"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
   <nav class="links">
     <a class="opt" href="#features">Features</a><a class="opt" href="#install">Install</a><a class="opt" href="#faq">FAQ</a>
-    <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">GitHub</a>
+    <a class="opt" href="#open-source">Open source</a>
+    <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">⭐ Star on GitHub</a>
   </nav>
 </div></header>
 
-<div class="hero"><div class="wrap">
-  <img class="logo" src="assets/kilowatcher-logo.png" alt="Kilowatcher logo">
+<div class="hero">
+  <svg class="pulse" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#6a4ce2" stop-opacity="0"/><stop offset=".5" stop-color="#f47230"/><stop offset="1" stop-color="#257de0" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0 70 H250 l20-40 25 80 20-60 15 20 H520 l18-50 22 90 18-70 14 30 H820 l20-45 24 85 18-60 16 20 H1200"/></svg>
+  <div class="wrap">
+  <img class="logo" src="assets/kilowatcher-logo.png" alt="Kilowatcher logo"><br>
+  <a class="badge" href="#open-source"><b>Open source</b> Free to use, forever · MIT license</a>
   <h1>See what your PC<br><span>costs to run.</span></h1>
-  <p class="lead">Live watts, kWh and your real electricity bill, app by app, on your own tariff. Free for Windows.</p>
+  <p class="lead">Live watts, kWh, cost and CO₂, app by app. Set it up with your <b>home or office electricity bill</b> and see exactly what your PC adds to it. Free for Windows.</p>
   <div class="cta">
     <a class="btn primary" id="dl" href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zm0 13 7 1v-7H3zm8 1.1L21 21v-8.5H11zM11 4.4V11.5h10V3z"/></svg>
       Download for Windows</a>
-    <a class="btn glass" href="#install">How to install</a>
+    <a class="btn star" href="https://github.com/Rajwardhan-Shinde1/KiloWatcher" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="#f2c94c" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+      Give a star on GitHub <span class="n" id="stars">★</span></a>
   </div>
   <div class="meta" id="ver">Windows 10 &amp; 11 · free and open source</div>
   <div class="shot"><img src="assets/screens/overview-dark.png" alt="Kilowatcher showing live power, today's cost and the month's projected bill" width="1440" height="900"></div>
+</div></div>
+
+<div class="wrap"><div class="stats">
+  <div class="stat reveal"><div class="v" data-count="70" data-suffix="+">70+</div><div class="k">countries &amp; their tariffs</div></div>
+  <div class="stat reveal"><div class="v" data-count="0">0</div><div class="k">trackers, ads or accounts</div></div>
+  <div class="stat reveal"><div class="v" data-count="100" data-suffix="%">100%</div><div class="k">free &amp; open source</div></div>
+  <div class="stat reveal"><div class="v">&lt;1%</div><div class="k">CPU while it watches</div></div>
 </div></div>
 
 <section id="features"><div class="wrap">
@@ -129,6 +188,8 @@ footer a{color:var(--ink-2)}
     <div class="card"><div class="ic">🔍</div><h3>Cost per app</h3><p>See which game, render or training script used the power, and what it cost you.</p></div>
     <div class="card"><div class="ic">🖥️</div><h3>All your PCs</h3><p>Home, office, studio: one combined view through your Google account, or on your network.</p></div>
     <div class="card"><div class="ic">🔒</div><h3>Private by design</h3><p>Runs on your PC. No accounts needed, no tracking. Synced data stays in your own Google Drive.</p></div>
+    <div class="card"><div class="ic">🌱</div><h3>Your CO₂ footprint</h3><p>See the CO₂ your PC's electricity puts out, per day, month and app, using your country's power grid.</p></div>
+    <div class="card"><div class="ic">🏠</div><h3>Home or office bill</h3><p>Enter the total and units from your home or office bill and Kilowatcher prices your PC at that exact rate.</p></div>
     <div class="card"><div class="ic">🪶</div><h3>Featherweight</h3><p>Uses well under 1% of your CPU and updates itself with digitally signed releases.</p></div>
   </div>
 </div></section>
@@ -150,14 +211,31 @@ footer a{color:var(--ink-2)}
   <div class="steps">
     <div class="card"><h3>Download</h3><p>Click <b>Download for Windows</b> above to get <code>Kilowatcher.exe</code>.</p></div>
     <div class="card"><h3>Open it</h3><p>Double-click it. If Windows SmartScreen appears, click <b>More info → Run anyway</b>.</p></div>
-    <div class="card"><h3>Pick your country</h3><p>Choose your country and electricity provider, or enter your last bill. Done in 30 seconds.</p></div>
+    <div class="card"><h3>Pick your country</h3><p>Choose your country and electricity provider, or enter your last home or office bill. Done in 30 seconds.</p></div>
     <div class="card"><h3>Forget about it</h3><p>It lives in the tray, installs to your Start menu and keeps itself up to date.</p></div>
+  </div>
+</div></section>
+
+<section id="open-source"><div class="wrap">
+  <div class="oss reveal">
+    <h2>Open source. Free to use. Forever.</h2>
+    <p class="sub">Every line of Kilowatcher is on GitHub under the MIT license. Use it at home or at work, read the code, fork it, improve it. No ads, no subscriptions, no tracking.</p>
+    <div class="chips"><span>📜 MIT license</span><span>🏢 Free for personal &amp; office use</span><span>🔍 Read every line</span><span>🙅 Zero tracking</span></div>
+    <div class="cta" style="margin:0">
+      <a class="btn star" href="https://github.com/Rajwardhan-Shinde1/KiloWatcher" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="#f2c94c" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+        Give a star on GitHub <span class="n stars2">★</span></a>
+      <a class="btn glass" href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/issues" rel="noopener">Suggest a feature</a>
+    </div>
+    <p class="meta" style="margin-top:16px">A star takes one click and helps other people find Kilowatcher.</p>
   </div>
 </div></section>
 
 <section id="faq" class="alt"><div class="wrap">
   <h2>Questions</h2>
   <details><summary>Is it really free?</summary><p>Yes. Kilowatcher is free and open source under the MIT license. If it saves you money, a small donation helps us keep improving it.</p></details>
+  <details><summary>Can I use it in my office?</summary><p>Yes. It's free for homes, offices and studios. Enter your office bill to get its exact rate, and see every office PC in one view.</p></details>
+  <details><summary>How is the CO₂ worked out?</summary><p>Your PC doesn't emit anything itself; the power stations that make its electricity do. Kilowatcher multiplies the PC's kWh by your country's typical grid figure (grams of CO₂ per kWh). You can enter your own supplier's figure in Settings.</p></details>
   <details><summary>How accurate is it?</summary><p>GPU power comes straight from NVIDIA's sensors and CPU power from Intel's energy counters. The rest of the system uses a baseline wattage you can set. It's very close for the PC itself; a plug-in power meter is the only way to be exact at the wall.</p></details>
   <details><summary>Does it work without an NVIDIA graphics card or Intel CPU?</summary><p>Yes. Without those sensors Kilowatcher estimates power from how busy the CPU is and the wattage you set, so the numbers are rougher.</p></details>
   <details><summary>Why does Windows SmartScreen warn me?</summary><p>New apps without a paid code-signing certificate get this warning until enough people have downloaded them. Every update is still verified with Zenith's digital signature before it installs.</p></details>
@@ -194,6 +272,28 @@ fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r
   const d = new Date(r.published_at).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"});
   document.getElementById("ver").textContent = `Version ${r.tag_name.replace(/^v/, "")} · ${d}${mb} · Windows 10 & 11 · free and open source`;
 }).catch(() => {});
+// Star count (public GitHub API, nothing about the visitor is sent anywhere else)
+fetch(`https://api.github.com/repos/${REPO}`).then(r => r.ok ? r.json() : null).then(r => {
+  if (!r || !r.stargazers_count) return;  // no count shown until there is one
+  const n = r.stargazers_count >= 1000 ? (r.stargazers_count / 1000).toFixed(1) + "k" : String(r.stargazers_count);
+  document.querySelectorAll("#stars,.stars2").forEach(e => e.textContent = "★ " + n);
+}).catch(() => {});
+// Scroll reveal + count-up
+document.querySelectorAll(".grid .card,.gallery figure,.steps .card,details").forEach((e, i) => {
+  e.classList.add("reveal"); e.style.transitionDelay = (i % 4) * 80 + "ms";
+});
+const io = new IntersectionObserver(es => es.forEach(x => {
+  if (!x.isIntersecting) return;
+  x.target.classList.add("in"); io.unobserve(x.target);
+  const v = x.target.querySelector("[data-count]");
+  if (v && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const end = +v.dataset.count, suf = v.dataset.suffix || "", t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - k, 3);
+      v.textContent = Math.round(end * e) + suf; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}), {threshold: .15});
+document.querySelectorAll(".reveal").forEach(e => io.observe(e));
 </script>
 </body>
 </html>

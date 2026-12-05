@@ -198,6 +198,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <div class="card"><div class="k">Today</div><div class="v" id="todayCost">—</div><div class="s" id="todayKwh">—</div></div>
     <div class="card"><div class="k">This month</div><div class="v" id="monthCost">—</div><div class="s" id="monthKwh">—</div></div>
     <div class="card"><div class="k">Month projection</div><div class="v" id="projCost">—</div><div class="s" id="projKwh">—</div></div>
+    <div class="card" title="The PC emits nothing itself: this is what power stations release to make the electricity it uses (kWh × your grid's g CO₂ per kWh)."><div class="k">CO₂ this month 🌱</div><div class="v" id="co2Month">—</div><div class="s" id="co2Sub">—</div></div>
   </div>
   <div class="panel">
     <h2>Live power (wall watts, last hour)
@@ -217,7 +218,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   </div>
   <div class="panel">
     <h2>Monthly history</h2>
-    <table id="monthTable"><thead><tr><th>Month</th><th class="n">kWh</th><th class="n">Cost</th></tr></thead><tbody></tbody></table>
+    <table id="monthTable"><thead><tr><th>Month</th><th class="n">kWh</th><th class="n">Cost</th><th class="n">CO₂</th></tr></thead><tbody></tbody></table>
   </div>
 </section>
 
@@ -230,7 +231,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <span class="pill" id="appRate"></span>
   </div>
   <div class="panel">
-    <table id="appTable"><thead><tr><th>App</th><th class="n">GPU kWh</th><th class="n">CPU kWh</th><th class="n">Base kWh</th><th class="n">Total kWh</th><th style="width:18%">Share</th><th class="n">Cost</th></tr></thead><tbody></tbody></table>
+    <table id="appTable"><thead><tr><th>App</th><th class="n">GPU kWh</th><th class="n">CPU kWh</th><th class="n">Base kWh</th><th class="n">Total kWh</th><th style="width:18%">Share</th><th class="n">Cost</th><th class="n">CO₂</th></tr></thead><tbody></tbody></table>
   </div>
 </section>
 
@@ -329,8 +330,9 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <div class="form">
       <div><label>Rest of household, kWh / month</label><input id="s_household_other_kwh" type="number" step="any"></div>
       <div><label>&nbsp;</label><label style="color:var(--text)"><input type="checkbox" id="s_include_fixed_in_pc_cost">Count the fixed charge as PC cost</label></div>
+      <div><label>Grid CO₂, g per kWh (0 = typical for your country)</label><input id="s_co2_g_per_kwh" type="number" min="0" step="any"></div>
     </div>
-    <div class="note">Slabs apply to the whole meter. Kilowatcher prices the PC's kWh <b>on top of</b> the rest of the household, so with 200 kWh of other use the PC is billed at the higher slabs it pushes you into.</div>
+    <div class="note">Slabs apply to the whole meter. Kilowatcher prices the PC's kWh <b>on top of</b> the rest of the household, so with 200 kWh of other use the PC is billed at the higher slabs it pushes you into. CO₂ is the PC's kWh × your grid's g CO₂ per kWh: the PC emits nothing itself, the power stations do. Your supplier's bill or a site like Electricity Maps gives an exact figure; a fully green tariff can use a low number.</div>
   </div>
   <div class="panel">
     <h2>Power model</h2>
@@ -413,6 +415,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <div class="feats">
      <div class="feat"><div class="ico">⚡</div><div><b>Live watts</b><span>GPU, CPU and the rest of the system, from the hardware's own sensors.</span></div></div>
      <div class="feat"><div class="ico">🧾</div><div><b>Your real bill</b><span>Today, this month and the month-end projection on your own tariff.</span></div></div>
+     <div class="feat"><div class="ico">🌱</div><div><b>Your CO₂ footprint</b><span>The CO₂ your PC's electricity puts out, per day, month and app.</span></div></div>
      <div class="feat"><div class="ico">🔍</div><div><b>Cost per app</b><span>See which game, render or script is using the power.</span></div></div>
     </div>
     <label for="wlName">Name for this PC</label><input id="wlName" maxlength="40">
@@ -527,6 +530,7 @@ function drawBars(c,rows,keys,colors,costKey,labelFmt,yFmt,costFmt){const [x,w,h
   c.onmouseleave=hideTip}
 
 // ---------- overview ----------
+function co2(kg){kg=+kg||0;return kg>=1000?num(kg/1000,2)+' t':kg>=1?num(kg,kg>=100?0:2)+' kg':Math.round(kg*1000)+' g'}
 async function loadOverview(){
   OV=await api('/api/overview');SYM=OV.symbol||SYM;const n=OV.now||{};
   $('#tariffAsk').classList.toggle('hide',!!(S&&S.tariff_confirmed));$('#tariffAskName').textContent=OV.tariff_name||'';
@@ -536,7 +540,9 @@ async function loadOverview(){
   $('#projCost').textContent=money(OV.projection.cost);$('#projKwh').textContent=`${num(OV.projection.kwh,1)} kWh · uptime ${OV.projection.uptime_pct}%`;
   drawBars($('#dailyChart'),OV.daily.slice(-30),['gpu','cpu','base'],[cv('--gpu'),cv('--cpu'),cv('--base')],'cost',
     (r,l)=>l?r.day:r.day.slice(5),v=>num(v,2)+' kWh',v=>money(v));
-  $('#monthTable tbody').innerHTML=OV.monthly.slice().reverse().map(m=>`<tr><td>${m.month}</td><td class="n">${num(m.kwh,2)}</td><td class="n">${money(m.cost)}</td></tr>`).join('')||'<tr><td colspan=3>—</td></tr>';
+  $('#monthTable tbody').innerHTML=OV.monthly.slice().reverse().map(m=>`<tr><td>${m.month}</td><td class="n">${num(m.kwh,2)}</td><td class="n">${money(m.cost)}</td><td class="n">${co2(m.co2_kg)}</td></tr>`).join('')||'<tr><td colspan=4>—</td></tr>';
+  const c=OV.co2||{};$('#co2Month').textContent=co2(OV.month.co2_kg);
+  $('#co2Sub').textContent=`today ${co2(OV.today.co2_kg)} · ≈ ${num(OV.month.co2_kg/0.17,0)} km by car · grid ${Math.round(c.g_per_kwh||0)} g/kWh (${c.source||''})`;
 }
 async function loadLive(){
   const r=await api('/api/live');LIVE=r.series;const n=r.now||{};
@@ -553,10 +559,10 @@ async function loadLive(){
 let PERIOD='today';
 $$('#appPeriod button').forEach(b=>b.onclick=()=>{PERIOD=b.dataset.p;$$('#appPeriod button').forEach(x=>x.classList.toggle('on',x===b));loadApps()});
 async function loadApps(){const r=await api('/api/apps?period='+PERIOD);SYM=r.symbol||SYM;
-  $('#appRate').textContent=`${r.from}${r.to!==r.from?' → '+r.to:''} · priced at ${money(r.rate)}/kWh (this month's average)`;
+  $('#appRate').textContent=`${r.from}${r.to!==r.from?' → '+r.to:''} · priced at ${money(r.rate)}/kWh (this month's average) · ${Math.round(r.co2_g_per_kwh)} g CO₂/kWh`;
   const mx=Math.max(...r.rows.map(x=>x.kwh),1e-9);
   $('#appTable tbody').innerHTML=r.rows.map(x=>`<tr><td>${esc(x.app)}</td><td class="n">${num(x.gpu_kwh,3)}</td><td class="n">${num(x.cpu_kwh,3)}</td><td class="n">${num(x.base_kwh,3)}</td><td class="n"><b>${num(x.kwh,3)}</b></td>
-   <td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><span style="width:${100*x.kwh/mx}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div><span class="pill">${x.share_pct}%</span></div></td><td class="n">${money(x.cost)}</td></tr>`).join('')||'<tr><td colspan=7>No data yet.</td></tr>'}
+   <td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><span style="width:${100*x.kwh/mx}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div><span class="pill">${x.share_pct}%</span></div></td><td class="n">${money(x.cost)}</td><td class="n">${co2(x.co2_g/1000)}</td></tr>`).join('')||'<tr><td colspan=8>No data yet.</td></tr>'}
 
 // ---------- settings ----------
 function slabRow(s){return `<tr><td><input type="number" step="any" value="${s[0]??''}" placeholder="no limit"></td><td><input type="number" step="any" value="${s[1]}"></td><td><button class="btn ghost sm" onclick="this.closest('tr').remove()">✕</button></td></tr>`}
@@ -608,7 +614,7 @@ $('#m_add').onclick=async()=>{await api('/api/manual',{day:$('#m_day').value,age
 const PCCOL=()=>[cv('--s1'),cv('--s2'),cv('--s3'),cv('--s4'),cv('--accent'),cv('--crit'),cv('--good')];
 async function loadPCs(){const r=await api('/api/pcs');const c=r.combined,sym=c.symbol||SYM;
   $('#pcNow').textContent=Math.round(c.now_w)+' W';$('#pcOnline').textContent=`${c.online} of ${c.total} PCs online`;
-  $('#pcToday').textContent=num(c.today_kwh,2);$('#pcMonth').textContent=money(c.month_cost,sym);$('#pcMonthK').textContent=num(c.month_kwh,2)+' kWh';
+  $('#pcToday').textContent=num(c.today_kwh,2);$('#pcMonth').textContent=money(c.month_cost,sym);$('#pcMonthK').textContent=num(c.month_kwh,2)+' kWh'+(c.month_co2_kg!=null?' · '+co2(c.month_co2_kg)+' CO₂':'');
   $('#pcProj').textContent=money(c.proj_cost,sym);$('#pcProjK').textContent=num(c.proj_kwh,1)+' kWh';if(c.other_currency.length)$('#pcMonthK').textContent+=' · plus '+c.other_currency.map(o=>`${esc(o.name)} ${money(o.month_cost,o.symbol||'')}`).join(', ');
   $('#pcTable tbody').innerHTML=r.pcs.map(p=>{const d=p.data;const st=p.ok?'<span class="live-dot"></span> online':`<span class="pill">offline</span> <small style="color:var(--ink-3)">${esc(p.error||'')}</small>`;
     const via=p.via==='cloud'?'<span class="via cloud">Google</span>':p.via==='lan'?'<span class="via">LAN</span>':'';const ago=p.via==='cloud'&&p.seen?`<br><small style="color:var(--ink-3)">updated ${agoTxt(p.seen)}</small>`:'';return `<tr><td><b>${esc(p.name)}</b>${via}${ago}${p.host?`<br><small style="color:var(--ink-3)">${esc(p.host)}:${p.port}</small>`:''}${d&&d.gpu?`<br><small style="color:var(--ink-3)">${esc(d.gpu)}</small>`:''}</td><td>${st}</td>
