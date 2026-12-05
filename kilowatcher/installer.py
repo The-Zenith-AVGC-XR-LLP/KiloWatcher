@@ -142,6 +142,12 @@ def _copy_exe(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.stem + ".new.exe")
     shutil.copy2(src, tmp)
+    # The user already chose to run the downloaded file; drop the copied "downloaded from
+    # the internet" mark so the Start-menu copy doesn't show SmartScreen a second time.
+    try:
+        os.remove(str(tmp) + ":Zone.Identifier")
+    except OSError:
+        pass
     if dst.exists():
         swap_in(tmp, dst)  # old copy becomes .old.exe; removed at next start
     else:

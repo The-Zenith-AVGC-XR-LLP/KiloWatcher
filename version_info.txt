@@ -1,15 +1,15 @@
 VSVersionInfo(
-  ffi=FixedFileInfo(filevers=(1, 0, 1, 0), prodvers=(1, 0, 1, 0)),
+  ffi=FixedFileInfo(filevers=(1, 0, 2, 0), prodvers=(1, 0, 2, 0)),
   kids=[
     StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'Zenith Avgcxr LLP'),
       StringStruct('FileDescription', 'Kilowatcher - PC electricity cost tracker'),
-      StringStruct('FileVersion', '1.0.1'),
+      StringStruct('FileVersion', '1.0.2'),
       StringStruct('InternalName', 'Kilowatcher'),
       StringStruct('LegalCopyright', 'Copyright (c) 2026 Zenith Avgcxr LLP. MIT License.'),
       StringStruct('OriginalFilename', 'Kilowatcher.exe'),
       StringStruct('ProductName', 'Kilowatcher'),
-      StringStruct('ProductVersion', '1.0.1')])]),
+      StringStruct('ProductVersion', '1.0.2')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
 )

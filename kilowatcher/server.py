@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, autostart, config, db, installer, lan, report, tariffs, tokens
+from . import __version__, autostart, config, db, installer, lan, report, tariffs, tokens, world
 
 log = logging.getLogger("kilowatcher.server")
 STATIC = {
@@ -52,6 +52,23 @@ def make_handler(sampler, on_show=None, ctx=None):
             u = urlparse(self.path)
             q = parse_qs(u.query)
             try:
+                if u.path.startswith("/flags/"):
+                    code = u.path[7:].removesuffix(".svg").lower()
+                    f = config.resource_dir() / "static" / "flags" / f"{code}.svg"
+                    if code.isalpha() and len(code) == 2 and f.exists():
+                        return self._send(200, f.read_bytes(), "image/svg+xml")
+                    return self._send(404, b"not found", "text/plain")
+                if u.path == "/api/world":
+                    s = config.load()
+                    return self._json({"countries": world.countries(),
+                                       "windows_country": config.windows_country(),
+                                       "country": s.get("country"), "region": s.get("region"),
+                                       "provider": s.get("provider")})
+                if u.path.startswith("/api/world/"):
+                    try:
+                        return self._json(world.country_detail(u.path[11:]))
+                    except KeyError:
+                        return self._json({"error": "unknown country"}, 404)
                 if u.path in STATIC:
                     name, ctype = STATIC[u.path]
                     return self._send(200, (config.resource_dir() / "static" / name)
@@ -159,6 +176,25 @@ def make_handler(sampler, on_show=None, ctx=None):
                     config.save({"remotes": rem})
                     ctx["poller"].poke()
                     return self._json({"ok": True})
+                if p == "/api/tariff/choose":
+                    cc = str(body.get("country", "")).upper()
+                    if cc not in world.COUNTRIES:
+                        return self._json({"error": "unknown country"}, 400)
+                    rg, pv = str(body.get("region") or ""), str(body.get("provider") or "")
+                    if body.get("bill"):
+                        b = body["bill"]
+                        try:
+                            t = world.tariff_from_bill(cc, float(b.get("amount") or 0),
+                                                       float(b.get("kwh") or 0),
+                                                       float(b.get("fixed") or 0))
+                        except ValueError as e:
+                            return self._json({"error": str(e)}, 400)
+                        key = "BILL"
+                    else:
+                        t, key = world.build_tariff(cc, rg, pv)
+                    return self._json({"settings": config.save({
+                        "country": cc, "region": rg, "provider": pv, "tariff_preset": key,
+                        "tariff": t, "tariff_confirmed": True})})
                 if p == "/api/tariff/preset":
                     key = body.get("key")
                     if key not in tariffs.PRESETS:

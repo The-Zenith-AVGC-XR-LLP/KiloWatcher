@@ -52,6 +52,9 @@ DEFAULTS: dict = {
     "psu_efficiency_pct": 90.0,  # GPU+CPU DC watts / efficiency = wall watts
     "cpu_tdp_w": 125.0,          # used only if RAPL counters are unavailable
     "cpu_idle_w": 15.0,
+    "country": "",                # ISO code from the setup picker (world.py)
+    "region": "",
+    "provider": "",
     "tariff_preset": "IN-MH-MSEDCL",
     "tariff": None,              # filled from preset on first run
     "tariff_confirmed": False,   # user said "yes, that's mine" or picked one
@@ -98,8 +101,8 @@ REGION_PRESET = {"IN": "IN-MH-MSEDCL", "US": "US", "GB": "GB", "DE": "DE", "FR":
                  "BR": "BR"}
 
 
-def _preset_for_region() -> str:
-    """First run: guess a tariff preset from the Windows region (user confirms in the UI)."""
+def windows_country() -> str:
+    """ISO country code of the Windows region setting ('' if unknown)."""
     try:
         import ctypes
         buf = ctypes.create_unicode_buffer(16)
@@ -107,6 +110,12 @@ def _preset_for_region() -> str:
         code = buf.value.upper() if geo else ""
     except Exception:
         code = ""
+    return {"UK": "GB"}.get(code, code)
+
+
+def _preset_for_region() -> str:
+    """First run: guess a tariff preset from the Windows region (user confirms in the UI)."""
+    code = windows_country()
     return REGION_PRESET.get(code, "IN-MH-MSEDCL" if not code else "CUSTOM")
 
 
@@ -122,6 +131,12 @@ def load() -> dict:
             first_run = not SETTINGS_PATH.exists()
             if first_run:
                 s["tariff_preset"] = _preset_for_region()
+                from . import world
+                cc = windows_country()
+                if cc in world.COUNTRIES:
+                    s["country"] = cc
+                    if s["tariff_preset"] == "CUSTOM":  # no preset: typical rate for the country
+                        s["tariff"], s["tariff_preset"] = world.build_tariff(cc)
             if SETTINGS_PATH.exists():
                 try:
                     s.update(json.loads(SETTINGS_PATH.read_text(encoding="utf-8")))

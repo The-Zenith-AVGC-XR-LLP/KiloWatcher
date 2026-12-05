@@ -137,6 +137,31 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 .wl .skip{all:unset;cursor:pointer;color:var(--ink-3);font-size:12px;margin-right:6px}
 .wl .skip:hover{color:var(--ink)}
 .wl .ok{color:var(--good-ink);font-size:12.5px;margin-top:10px}
+
+/* ---------- country / provider picker ---------- */
+.wl .body{max-height:min(62vh,560px);overflow:auto}
+.pk-tabs{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--ring);margin-bottom:10px}
+.pk-tabs button{all:unset;cursor:pointer;padding:6px 14px;border-radius:8px;font-size:12.5px;color:var(--ink-2)}
+.pk-tabs button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 0 0 1px var(--ring)}
+.pk-list{max-height:168px;overflow:auto;border-radius:10px;box-shadow:inset 0 0 0 1px var(--ring);background:var(--surface-2);margin-top:6px}
+.pk-c{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;font-size:13.5px}
+.pk-c:hover{background:var(--surface)}
+.pk-c.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.pk-c small{margin-left:auto;color:var(--ink-3);font-weight:400}
+.flag{width:24px;height:18px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.12);flex:none}
+.pk-sel{display:flex;align-items:center;gap:10px;margin:12px 0 2px;font-weight:600}
+.pk-sel .flag{width:32px;height:24px}
+.pk-prov{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:6px}
+.pv{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-size:12.5px;line-height:1.25;
+  background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ring)}
+.pv:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.pv.on{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.ini{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;letter-spacing:.02em}
+.pk-rate{margin-top:10px;font-size:13px;color:var(--ink-2)}
+.pk-rate b{color:var(--ink)}
+.cur-in{position:relative}.cur-in span{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:13px}
+.cur-in input{padding-left:42px}
+.wl.only .dots,.wl.only .skip,.wl.only #wlBack{display:none!important}
 </style>
 </head>
 <body>
@@ -146,7 +171,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   <button data-tab="overview" class="on">⚡ Overview</button>
   <button data-tab="apps">▦ Apps</button>
   <button data-tab="pcs">🖥 My PCs</button>
-  <button data-tab="tariff">₹ Tariff &amp; settings</button>
+  <button data-tab="tariff">🧾 Tariff &amp; settings</button>
   <button data-tab="tokens">◆ AI tokens <span class="beta">BETA</span></button>
   <div class="grow"></div>
   <div class="foot">
@@ -279,7 +304,9 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   <div class="panel">
     <h2>Tariff</h2>
     <div class="row">
-      <div style="flex:1;min-width:280px"><label>Preset</label><select id="presetSel"></select></div>
+      <div style="flex-basis:100%"><button class="btn" id="pkOpenBtn">🌍 Choose country &amp; provider…</button>
+        <span style="color:var(--ink-2);font-size:12px;margin-left:8px">or use your bill for an exact rate</span></div>
+      <div style="flex:1;min-width:280px"><label>Or load a detailed preset</label><select id="presetSel"></select></div>
       <div style="padding-top:26px"><button class="btn ghost" id="applyPreset">Load preset</button></div>
     </div>
     <div class="form">
@@ -391,13 +418,29 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <label for="wlName">Name for this PC</label><input id="wlName" maxlength="40">
    </div>
    <div class="step" data-s="1">
-    <h4>Your electricity tariff</h4>
-    <p class="lead">Pick the closest match. We guessed from your Windows region.</p>
-    <label for="wlPreset">Tariff</label><select id="wlPreset"></select>
-    <label for="wlHouse">Rest of your home's use per month, kWh <span style="color:var(--ink-3)">(optional, from your bill)</span></label>
-    <input id="wlHouse" type="number" min="0" step="10" placeholder="0">
-    <div class="note">Slab tariffs charge more as total use rises, so this helps price your PC's share correctly.
-     Presets are approximate; you can fine-tune every rate later in <b>Tariff &amp; settings</b>.</div>
+    <h4>Where's this PC?</h4>
+    <p class="lead">Pick your country and electricity provider. We guessed from your Windows region.</p>
+    <input id="pkSearch" placeholder="Search countries…" autocomplete="off" aria-label="Search countries">
+    <div class="pk-list" id="pkList" role="listbox" aria-label="Country"></div>
+    <div class="pk-sel hide" id="pkSel"><img class="flag" id="pkFlag" alt=""><span id="pkName"></span><small style="color:var(--ink-3);font-weight:400" id="pkCur"></small><button class="btn ghost sm" id="pkChange" style="margin-left:auto">Change country</button></div>
+    <div id="pkMore" class="hide">
+     <div class="pk-tabs" role="tablist"><button class="on" data-m="pick">Choose provider</button><button data-m="bill">Use my bill (most accurate)</button></div>
+     <div id="pkPick">
+      <div id="pkRegionWrap"><label for="pkRegion" id="pkRegionL">State / region</label><select id="pkRegion"></select></div>
+      <div id="pkProvWrap"><label>Electricity provider</label><div class="pk-prov" id="pkProv"></div></div>
+     </div>
+     <div id="pkBill" class="hide">
+      <div class="form" style="grid-template-columns:1fr 1fr">
+       <div><label for="pkAmt">Bill total</label><div class="cur-in"><span id="pkSym1"></span><input id="pkAmt" type="number" min="0" step="any" placeholder="e.g. 2450"></div></div>
+       <div><label for="pkKwh">Units used (kWh)</label><input id="pkKwh" type="number" min="0" step="any" placeholder="e.g. 310"></div>
+       <div><label for="pkFix">Fixed / standing charge <span style="color:var(--ink-3)">(optional)</span></label><div class="cur-in"><span id="pkSym2"></span><input id="pkFix" type="number" min="0" step="any" placeholder="0"></div></div>
+      </div>
+     </div>
+     <div class="pk-rate" id="pkRate"></div>
+     <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12.5px;color:var(--ink-2)">Rest of your home's electricity use (optional)</summary>
+      <label for="wlHouse">kWh per month, from your bill</label><input id="wlHouse" type="number" min="0" step="10" placeholder="0">
+      <div class="note">Only matters for slab tariffs (price rises with total use): it prices your PC's share at the right slab.</div></details>
+    </div>
    </div>
    <div class="step" data-s="2">
     <h4>Runs quietly in the background</h4>
@@ -526,7 +569,7 @@ function fillForm(){const t=S.tariff;
   $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('')}
 let WL_SHOWN=false;
 async function loadSettings(){const r=await api('/api/settings');S=r.settings;if(!S.onboarded&&!WL_SHOWN){WL_SHOWN=true;wlOpen(r)}$('#ver').textContent=r.version;$('#dataDir').textContent=r.data_dir;
-  $('#presetSel').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');fillForm()}
+  $('#presetSel').innerHTML=(r.presets[S.tariff_preset]?'':`<option value="" selected>${S.tariff_preset==='BILL'?'From my bill':'From country & provider'} (current)</option>`)+Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');fillForm()}
 function collect(){const t={...S.tariff};
   ['name','currency','symbol'].forEach(k=>t[k]=$('#t_'+k).value);
   ['fixed_monthly','per_kwh_extra','duty_pct','tax_pct'].forEach(k=>t[k]=parseFloat($('#t_'+k).value)||0);
@@ -540,7 +583,8 @@ async function save(){const r=await api('/api/settings',{...collect(),tariff_con
 $('#saveTariff').onclick=save;$('#savePrices').onclick=async()=>{await save();loadTokens()};
 $('#addSlab').onclick=()=>$('#slabTable tbody').insertAdjacentHTML('beforeend',slabRow([null,0]));
 $('#addPrice').onclick=()=>$('#priceTable tbody').insertAdjacentHTML('beforeend',priceRow('claude-',[0,0]));
-$('#applyPreset').onclick=async()=>{await api('/api/tariff/preset',{key:$('#presetSel').value});const r=await api('/api/settings',{tariff_confirmed:true});S=r.settings;fillForm();toast('Preset loaded');loadOverview()};
+$('#pkOpenBtn').onclick=pkOnly;
+$('#applyPreset').onclick=async()=>{if(!$('#presetSel').value)return;await api('/api/tariff/preset',{key:$('#presetSel').value});const r=await api('/api/settings',{tariff_confirmed:true});S=r.settings;fillForm();toast('Preset loaded');loadOverview()};
 
 // ---------- tokens ----------
 async function loadTokens(){if(!S)await loadSettings();const r=await api('/api/tokens');const fx=r.usd_to_local,ls=v=>'≈ '+money(v*fx);
@@ -631,6 +675,63 @@ const doInstall=async()=>{await api('/api/update/install',{});toast('Restarting 
 $('#upInstall').onclick=doInstall;$('#updNow').onclick=doInstall;
 
 
+
+// ---------- country / provider picker (welcome step 2, also from Tariff & settings) ----------
+let PK={countries:[],country:'',region:'',provider:'',mode:'pick',detail:null};
+const PALETTE=['#6a4ce2','#257de0','#f47230','#00b894','#d63384','#0f9fb5','#c77d00','#5a6acf','#e0465f','#2f9e44'];
+const initials=n=>{const w=n.replace(/\(.*?\)/g,'').replace(/[^\p{L}\p{N}&\- ]/gu,' ').split(/[\s\-]+/).filter(Boolean);
+  if(w.length===1)return w[0].slice(0,2).toUpperCase();return(w[0][0]+w[1][0]).toUpperCase()};
+const hue=n=>PALETTE[[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%PALETTE.length];
+function pkRenderList(){const q=$('#pkSearch').value.trim().toLowerCase();
+  const rows=PK.countries.filter(c=>!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase()===q||c.currency.toLowerCase()===q);
+  $('#pkList').innerHTML=rows.map(c=>`<div class="pk-c ${c.code===PK.country?'on':''}" role="option" data-c="${c.code}"><img class="flag" src="/flags/${c.code.toLowerCase()}.svg" alt="" loading="lazy">${esc(c.name)}<small>${esc(c.currency)}</small></div>`).join('')
+    ||'<div class="pk-c" style="cursor:default;color:var(--ink-3)">No match. Pick the closest country and use "Use my bill".</div>';
+  $$('#pkList .pk-c[data-c]').forEach(e=>e.onclick=()=>pkCountry(e.dataset.c))}
+async function pkCountry(cc,keep){PK.country=cc;if(!keep){PK.region='';PK.provider=''}
+  const d=PK.detail=await api('/api/world/'+cc);
+  $('#pkFlag').src=`/flags/${cc.toLowerCase()}.svg`;$('#pkName').textContent=d.name;$('#pkCur').textContent='· '+d.currency;
+  $('#pkSel').classList.remove('hide');$('#pkMore').classList.remove('hide');pkRenderList();pkListShow(false);
+  $('#pkSym1').textContent=$('#pkSym2').textContent=d.symbol.trim();
+  const hasReg=d.regions.length>0;$('#pkRegionWrap').classList.toggle('hide',!hasReg);
+  $('#pkRegionL').textContent={US:'State',IN:'State',AU:'State',CA:'Province',GB:'Nation'}[cc]||'Region';
+  if(hasReg){if(!PK.region||!d.regions.some(r=>r.code===PK.region))PK.region='';
+    $('#pkRegion').innerHTML='<option value="">Choose…</option>'+d.regions.map(r=>`<option value="${r.code}" ${r.code===PK.region?'selected':''}>${esc(r.name)}</option>`).join('')}
+  pkProviders()}
+function pkListShow(on){$('#pkSearch').classList.toggle('hide',!on);$('#pkList').classList.toggle('hide',!on);
+  if(on){$('#pkSearch').value='';pkRenderList();setTimeout(()=>{$('#pkSearch').focus();const e=$('#pkList .pk-c.on');if(e)e.scrollIntoView({block:'center'})},30)}}
+$('#pkChange').onclick=()=>pkListShow(true);
+function pkProviders(){const d=PK.detail;if(!d)return;
+  const list=d.regions.length?((d.regions.find(r=>r.code===PK.region)||{}).providers||[]):d.providers;
+  const show=d.regions.length?!!PK.region:true;$('#pkProvWrap').classList.toggle('hide',!show);
+  if(PK.provider&&!list.some(p=>p.id===PK.provider))PK.provider='';
+  const card=(id,name,ini,col)=>`<button class="pv ${PK.provider===id?'on':''}" data-p="${id}"><span class="ini" style="background:${col}">${esc(ini)}</span><span>${esc(name)}</span></button>`;
+  $('#pkProv').innerHTML=list.map(p=>card(p.id,p.name,initials(p.name),hue(p.name))).join('')+
+    card('',list.length?'Other / not sure':'Typical rate for my area','?','var(--ink-3)');
+  $$('#pkProv .pv').forEach(b=>b.onclick=()=>{PK.provider=b.dataset.p;$$('#pkProv .pv').forEach(x=>x.classList.toggle('on',x===b));pkRate()});
+  pkRate()}
+function pkRate(){const d=PK.detail;if(!d)return;const sym=d.symbol,e=$('#pkRate');
+  if(PK.mode==='bill'){const a=parseFloat($('#pkAmt').value)||0,k=parseFloat($('#pkKwh').value)||0,f=parseFloat($('#pkFix').value)||0;
+    e.innerHTML=a>0&&k>0&&f<a?`Your rate: <b>${sym}${((a-f)/k).toFixed(2)} per kWh</b>${f?` + ${sym}${f} fixed per month`:''} (taxes included)`:'Enter the total and the units (kWh) from your latest bill.';return}
+  if(d.regions.length&&!PK.region){e.textContent='';return}
+  e.innerHTML=`We'll start from a typical rate for your area. It's approximate; for an exact figure use <b>Use my bill</b>.`}
+$('#pkSearch').oninput=pkRenderList;
+$('#pkSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const f=$('#pkList .pk-c[data-c]');if(f)pkCountry(f.dataset.c)}};
+$('#pkRegion').onchange=()=>{PK.region=$('#pkRegion').value;PK.provider='';pkProviders()};
+$$('.pk-tabs button').forEach(b=>b.onclick=()=>{PK.mode=b.dataset.m;$$('.pk-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#pkPick').classList.toggle('hide',PK.mode!=='pick');$('#pkBill').classList.toggle('hide',PK.mode!=='bill');pkRate()});
+['#pkAmt','#pkKwh','#pkFix'].forEach(id=>$(id).oninput=pkRate);
+async function pkOpen(){const w=await api('/api/world');PK.countries=w.countries;
+  PK.country=w.country||(w.countries.some(c=>c.code===w.windows_country)?w.windows_country:'');PK.region=w.region||'';PK.provider=w.provider||'';
+  PK.mode=S&&S.tariff_preset==='BILL'?'bill':'pick';$$('.pk-tabs button').forEach(x=>x.classList.toggle('on',x.dataset.m===PK.mode));
+  $('#pkPick').classList.toggle('hide',PK.mode!=='pick');$('#pkBill').classList.toggle('hide',PK.mode!=='bill');
+  $('#pkSearch').value='';pkRenderList();
+  if(PK.country)await pkCountry(PK.country,true);else{$('#pkSel').classList.add('hide');$('#pkMore').classList.add('hide');pkListShow(true)}}
+function pkValid(){if(!PK.country)return 'Choose your country.';
+  if(PK.mode==='bill'){const a=parseFloat($('#pkAmt').value)||0,k=parseFloat($('#pkKwh').value)||0;return a>0&&k>0?'':'Enter the bill total and units, or switch to "Choose provider".'}
+  if(PK.detail&&PK.detail.regions.length&&!PK.region)return 'Choose your '+$('#pkRegionL').textContent.toLowerCase()+'.';return ''}
+async function pkSave(){const b={country:PK.country,region:PK.region,provider:PK.provider};
+  if(PK.mode==='bill')b.bill={amount:$('#pkAmt').value,kwh:$('#pkKwh').value,fixed:$('#pkFix').value};
+  const r=await api('/api/tariff/choose',b);if(r.error){toast(r.error);return false}return true}
 // ---------- first-run welcome ----------
 let WS=0;const WN=4;
 function wlGo(n){WS=Math.max(0,Math.min(WN-1,n));
@@ -640,7 +741,7 @@ function wlGo(n){WS=Math.max(0,Math.min(WN-1,n));
   $('#wlNext').textContent=WS===0?'Get started':WS===WN-1?'Finish':'Next'}
 async function wlOpen(r){
   $('#wlName').value=S.pc_name||'';
-  $('#wlPreset').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');
+  $('#wl').classList.remove('only');$('#wlTitle').textContent='Welcome to Kilowatcher';await pkOpen();
   $('#wlHouse').value=S.household_other_kwh||'';
   $('#wlAuto').checked=r.portable?!!r.autostart:true;$('#wlUpd').checked=S.auto_update!==false;
   $('#wlInst').classList.toggle('hide',!r.installed);
@@ -648,13 +749,21 @@ async function wlOpen(r){
   wlGo(0);$('#wl').classList.remove('hide');setTimeout(()=>$('#wlName').focus(),50)}
 async function wlFinish(skip){
   if(!skip){
-    if($('#wlPreset').value!==S.tariff_preset)await api('/api/tariff/preset',{key:$('#wlPreset').value});
+    if(!await pkSave())return wlGo(1);
     await api('/api/autostart',{on:$('#wlAuto').checked});
     await api('/api/settings',{pc_name:$('#wlName').value.trim()||S.pc_name,household_other_kwh:parseFloat($('#wlHouse').value)||0,
       auto_update:$('#wlUpd').checked,tariff_confirmed:true,onboarded:true});
   }else await api('/api/settings',{onboarded:true});
   $('#wl').classList.add('hide');await loadSettings();loadOverview();toast(skip?'You can change everything in Tariff & settings':'All set!')}
-$('#wlNext').onclick=()=>WS===WN-1?wlFinish(false):wlGo(WS+1);
+$('#wlNext').onclick=async()=>{
+  if($('#wl').classList.contains('only')){const m=pkValid();if(m)return toast(m);
+    if(await pkSave()){await api('/api/settings',{household_other_kwh:parseFloat($('#wlHouse').value)||0});
+      $('#wl').classList.add('hide');await loadSettings();loadOverview();toast('Tariff updated')}return}
+  if(WS===1){const m=pkValid();if(m)return toast(m)}
+  WS===WN-1?wlFinish(false):wlGo(WS+1)};
+async function pkOnly(){$('#wl').classList.add('only');$('#wlHouse').value=S.household_other_kwh||'';await pkOpen();wlGo(1);
+  $('#wlNext').textContent='Save';$('#wlTitle').textContent='Your electricity tariff';$('#wl').classList.remove('hide')}
+$('#wlClose')&&($('#wlClose').onclick=()=>$('#wl').classList.add('hide'));
 $('#wlBack').onclick=()=>wlGo(WS-1);
 $('#wlSkip').onclick=()=>wlFinish(true);
 $('#wlGoogle').onclick=async()=>{await api('/api/cloud/login',{});const st=$('#wlGst');st.classList.remove('hide');
@@ -663,6 +772,7 @@ $('#wlGoogle').onclick=async()=>{await api('/api/cloud/login',{});const st=$('#w
     if(c.signed_in){st.textContent='✓ Signed in as '+(c.email||'your Google account');$('#wlGoogle').classList.add('hide');loadCloud()}
     else if(c.login_state==='waiting')setTimeout(poll,2000);else st.textContent=c.login_error||'Sign-in was cancelled. You can try again later from My PCs.'};poll()};
 document.addEventListener('keydown',e=>{if($('#wl').classList.contains('hide'))return;
+  if(e.key==='Escape'&&$('#wl').classList.contains('only')){$('#wl').classList.add('hide');return}
   if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#wlNext').click()}});
 // ---------- start ----------
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawLive();if(OV)loadOverview()});
