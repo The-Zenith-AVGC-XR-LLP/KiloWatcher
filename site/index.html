@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilowatcher – see what your PC costs to run</title>
+<meta name="description" content="Free Windows app that shows your PC's electricity use and cost, live and app by app, on your own tariff. Track all your PCs in one place.">
+<meta property="og:title" content="Kilowatcher – see what your PC costs to run">
+<meta property="og:description" content="Live watts, kWh and your real electricity bill, app by app. Free for Windows 10 and 11.">
+<meta property="og:image" content="assets/banner.png">
+<meta name="theme-color" content="#141420">
+<link rel="icon" href="assets/kilowatcher-logo.png">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f4f5f7;--surface:#fff;--surface-2:#f9fafb;--ring:rgba(11,11,11,.09);
+  --ink:#191919;--ink-2:#5d5d66;--ink-3:#8a8a8a;
+  --accent:#6a4ce2;--blue:#257de0;--orange:#f47230;--green:#00b894;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.07);
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --page:#0b0b0d;--surface:#151518;--surface-2:#1b1b1f;--ring:rgba(255,255,255,.08);
+  --ink:#efefef;--ink-2:#a3a3ad;--ink-3:#747474;--accent:#9887ef;--blue:#338ced;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 36px rgba(0,0,0,.4);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+/* header */
+header.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(12px);
+  background:color-mix(in srgb,var(--page) 75%,transparent);box-shadow:0 1px 0 var(--ring)}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;text-decoration:none;font-size:17px}
+.brand img{width:30px;height:30px;border-radius:8px}
+nav.links{margin-left:auto;display:flex;gap:20px;font-size:14px}
+nav.links a{text-decoration:none;color:var(--ink-2)}nav.links a:hover{color:var(--ink)}
+@media (max-width:640px){nav.links .opt{display:none}}
+/* hero */
+.hero{position:relative;overflow:hidden;color:#fff;background:#121219}
+.hero::before{content:"";position:absolute;inset:-30%;background:
+  radial-gradient(40% 50% at 15% 20%,#6a4ce2 0%,transparent 70%),
+  radial-gradient(40% 50% at 85% 10%,#257de0 0%,transparent 70%),
+  radial-gradient(35% 45% at 80% 95%,#f47230 0%,transparent 70%);opacity:.75;filter:blur(20px)}
+.hero::after{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:linear-gradient(#000,transparent 85%)}
+.hero .wrap{position:relative;z-index:1;padding:84px 20px 0;text-align:center}
+.hero .logo{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 48px rgba(0,0,0,.45)}
+.hero h1{font-size:clamp(36px,6vw,64px);line-height:1.05;margin:22px 0 14px;letter-spacing:-.03em;font-weight:700}
+.hero h1 span{background:linear-gradient(90deg,#fff,#ffd2b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:clamp(17px,2.2vw,20px);max-width:640px;margin:0 auto;color:rgba(255,255,255,.85)}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 10px}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:650;border-radius:12px;
+  padding:14px 24px;font-size:16px;transition:transform .15s,filter .15s;border:0;cursor:pointer}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn.primary{background:linear-gradient(135deg,#f47230,#f2a600);color:#1a1004;box-shadow:0 10px 30px rgba(244,114,48,.35)}
+.btn.glass{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.btn svg{width:20px;height:20px}
+.meta{font-size:13px;color:rgba(255,255,255,.7)}
+.shot{margin:44px auto 0;max-width:1000px;border-radius:14px 14px 0 0;overflow:hidden;
+  box-shadow:0 -10px 60px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12);line-height:0}
+.shot img{width:100%;height:auto}
+/* sections */
+section{padding:80px 0}
+h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em;margin:0 0 10px;text-align:center}
+.sub{color:var(--ink-2);text-align:center;max-width:640px;margin:0 auto 40px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--surface);border-radius:16px;padding:22px;box-shadow:var(--shadow),inset 0 0 0 1px var(--ring)}
+.card .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;margin-bottom:12px;
+  background:color-mix(in srgb,var(--accent) 12%,var(--surface-2));box-shadow:inset 0 0 0 1px var(--ring)}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--ink-2);font-size:14.5px}
+.gallery{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.gallery figure{margin:0;background:var(--surface);border-radius:14px;overflow:hidden;box-shadow:var(--shadow),inset 0 0 0 1px var(--ring)}
+.gallery img{width:100%;display:block}
+.gallery figcaption{padding:12px 16px;font-size:14px;color:var(--ink-2)}
+.gallery figcaption b{color:var(--ink)}
+.steps{counter-reset:s;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.steps .card{position:relative;padding-top:52px}
+.steps .card::before{counter-increment:s;content:counter(s);position:absolute;top:18px;left:22px;width:26px;height:26px;border-radius:99px;
+  display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),var(--blue))}
+.alt{background:var(--surface-2);box-shadow:inset 0 1px 0 var(--ring),inset 0 -1px 0 var(--ring)}
+details{background:var(--surface);border-radius:12px;padding:14px 18px;margin:10px auto;max-width:780px;box-shadow:inset 0 0 0 1px var(--ring)}
+summary{cursor:pointer;font-weight:600}details p{color:var(--ink-2);margin:10px 0 0;font-size:15px}
+.donate{text-align:center;background:var(--surface);border-radius:20px;padding:44px 24px;max-width:780px;margin:0 auto;
+  box-shadow:var(--shadow),inset 0 0 0 1px var(--ring)}
+.btn.paypal{background:#ffc439;color:#111;box-shadow:0 8px 24px rgba(255,196,57,.35)}
+footer{padding:40px 0 60px;color:var(--ink-3);font-size:14px;text-align:center}
+footer a{color:var(--ink-2)}
+.zen{height:34px;margin:0 auto 10px;display:block}
+.zen.light{display:none}
+@media (prefers-color-scheme:dark){.zen.dark{display:none}.zen.light{display:block}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
+  <nav class="links">
+    <a class="opt" href="#features">Features</a><a class="opt" href="#install">Install</a><a class="opt" href="#faq">FAQ</a>
+    <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">GitHub</a>
+  </nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <img class="logo" src="assets/kilowatcher-logo.png" alt="Kilowatcher logo">
+  <h1>See what your PC<br><span>costs to run.</span></h1>
+  <p class="lead">Live watts, kWh and your real electricity bill, app by app, on your own tariff. Free for Windows.</p>
+  <div class="cta">
+    <a class="btn primary" id="dl" href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zm0 13 7 1v-7H3zm8 1.1L21 21v-8.5H11zM11 4.4V11.5h10V3z"/></svg>
+      Download for Windows</a>
+    <a class="btn glass" href="#install">How to install</a>
+  </div>
+  <div class="meta" id="ver">Windows 10 &amp; 11 · free and open source</div>
+  <div class="shot"><img src="assets/screens/overview-dark.png" alt="Kilowatcher showing live power, today's cost and the month's projected bill" width="1440" height="900"></div>
+</div></div>
+
+<section id="features"><div class="wrap">
+  <h2>Your electricity bill, explained</h2>
+  <p class="sub">That GPU running all night isn't free. Kilowatcher tells you exactly what it costs, and which app is responsible.</p>
+  <div class="grid">
+    <div class="card"><div class="ic">⚡</div><h3>Live power</h3><p>GPU, CPU and the rest of your system in real watts, read from the hardware's own sensors.</p></div>
+    <div class="card"><div class="ic">🧾</div><h3>Your real bill</h3><p>Slabs, fixed charges, duties and taxes. Presets for Indian states and 10+ countries, all editable.</p></div>
+    <div class="card"><div class="ic">🔍</div><h3>Cost per app</h3><p>See which game, render or training script used the power, and what it cost you.</p></div>
+    <div class="card"><div class="ic">🖥️</div><h3>All your PCs</h3><p>Home, office, studio: one combined view through your Google account, or on your network.</p></div>
+    <div class="card"><div class="ic">🔒</div><h3>Private by design</h3><p>Runs on your PC. No accounts needed, no tracking. Synced data stays in your own Google Drive.</p></div>
+    <div class="card"><div class="ic">🪶</div><h3>Featherweight</h3><p>Uses well under 1% of your CPU and updates itself with digitally signed releases.</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>See it in action</h2>
+  <p class="sub">Light and dark themes follow Windows.</p>
+  <div class="gallery">
+    <figure><img src="assets/screens/apps.png" alt="Energy and cost by app" loading="lazy"><figcaption><b>Energy by app</b>: every process, its kWh and its cost</figcaption></figure>
+    <figure><img src="assets/screens/pcs.png" alt="All your PCs" loading="lazy"><figcaption><b>My PCs</b>: every machine you own, one total</figcaption></figure>
+    <figure><img src="assets/screens/tariff.png" alt="Tariff settings" loading="lazy"><figcaption><b>Your tariff</b>: slabs, duties and taxes, fully editable</figcaption></figure>
+    <figure><img src="assets/screens/overview-light.png" alt="Overview in light mode" loading="lazy"><figcaption><b>Overview</b>: today, this month and the month-end bill</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Up and running in a minute</h2>
+  <p class="sub">No admin rights, no Python, nothing else to install.</p>
+  <div class="steps">
+    <div class="card"><h3>Download</h3><p>Click <b>Download for Windows</b> above to get <code>Kilowatcher.exe</code>.</p></div>
+    <div class="card"><h3>Open it</h3><p>Double-click it. If Windows SmartScreen appears, click <b>More info → Run anyway</b>.</p></div>
+    <div class="card"><h3>Answer 3 questions</h3><p>Your PC's name, your electricity tariff and whether it starts with Windows. Done.</p></div>
+    <div class="card"><h3>Forget about it</h3><p>It lives in the tray, installs to your Start menu and keeps itself up to date.</p></div>
+  </div>
+</div></section>
+
+<section id="faq" class="alt"><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Is it really free?</summary><p>Yes. Kilowatcher is free and open source under the MIT license. If it saves you money, a small donation helps us keep improving it.</p></details>
+  <details><summary>How accurate is it?</summary><p>GPU power comes straight from NVIDIA's sensors and CPU power from Intel's energy counters. The rest of the system uses a baseline wattage you can set. It's very close for the PC itself; a plug-in power meter is the only way to be exact at the wall.</p></details>
+  <details><summary>Does it work without an NVIDIA graphics card or Intel CPU?</summary><p>Yes. Without those sensors Kilowatcher estimates power from how busy the CPU is and the wattage you set, so the numbers are rougher.</p></details>
+  <details><summary>Why does Windows SmartScreen warn me?</summary><p>New apps without a paid code-signing certificate get this warning until enough people have downloaded them. Every update is still verified with Zenith's digital signature before it installs.</p></details>
+  <details><summary>Does it send my data anywhere?</summary><p>No. Everything stays on your PC. Only if you choose <b>Sign in with Google</b> does each PC save a small summary to a private folder in your own Google Drive.</p></details>
+  <details><summary>How do I uninstall it?</summary><p>Windows <b>Settings → Apps → Installed apps → Kilowatcher → Uninstall</b>. You can choose to keep or delete your history.</p></details>
+</div></section>
+
+<section id="donate"><div class="wrap">
+  <div class="donate">
+    <h2>Kilowatcher is free</h2>
+    <p class="sub" style="margin-bottom:24px">No ads, no subscriptions, no tracking. If it helps you cut your bill, you can support its development.</p>
+    <a class="btn paypal" id="donateBtn" href="#" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.1 21.3H3.6a.6.6 0 0 1-.6-.7L5.7 3.4c.1-.5.5-.9 1-.9h6.7c3.3 0 5.4 1.7 4.9 4.9-.6 3.6-3 5.3-6.4 5.3H9.4c-.5 0-.9.4-1 .9z"/><path d="M19.3 8.1c-.6 3.7-3.1 5.6-6.7 5.6h-1.3c-.4 0-.8.3-.9.7l-.9 5.6-.3 1.6c0 .3.2.6.5.6h3c.4 0 .8-.3.9-.7l.7-4.3c.1-.4.4-.7.9-.7h.6c3 0 5.3-1.2 5.9-4.8.3-1.6.1-2.9-.7-3.8z" opacity=".6"/></svg>
+      Donate with PayPal</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <a href="https://www.thezenithstudio.com"><img class="zen dark" src="assets/zenith-logo-dark.png" alt="The Zenith"><img class="zen light" src="assets/zenith-logo.png" alt="The Zenith"></a>
+  Made with ⚡ by Zenith Avgcxr LLP · <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">Source code</a> ·
+  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases">All releases</a> · MIT license
+</div></footer>
+
+<script>
+// Fill in the latest version and size from GitHub (falls back to the static text if offline/rate-limited).
+const REPO = "Rajwardhan-Shinde1/KiloWatcher";
+const DONATE_URL = "";  // PayPal.me link; the donate section hides itself while empty
+if (!DONATE_URL) document.getElementById("donate").classList.add("hide");
+else document.getElementById("donateBtn").href = DONATE_URL;
+fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : null).then(r => {
+  if (!r) return;
+  const exe = (r.assets || []).find(a => a.name === "Kilowatcher.exe");
+  const mb = exe ? ` · ${(exe.size / 1048576).toFixed(0)} MB` : "";
+  const d = new Date(r.published_at).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"});
+  document.getElementById("ver").textContent = `Version ${r.tag_name.replace(/^v/, "")} · ${d}${mb} · Windows 10 & 11 · free and open source`;
+}).catch(() => {});
+</script>
+</body>
+</html>

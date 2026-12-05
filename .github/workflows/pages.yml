@@ -1,0 +1,39 @@
+# Publishes the download page (site/ + screenshots) to GitHub Pages.
+# Served at https://kilowatcher.thezenithstudio.com (see site/CNAME). No server needed.
+name: Download page
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "assets/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir -p _site/assets/screens
+          cp -r site/. _site/
+          cp assets/banner.png assets/kilowatcher-logo.png assets/zenith-logo.png assets/zenith-logo-dark.png _site/assets/
+          cp assets/screens/*.png _site/assets/screens/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
