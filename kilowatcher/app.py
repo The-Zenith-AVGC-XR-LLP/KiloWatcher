@@ -80,6 +80,8 @@ def main(argv=None):
     ap.add_argument("--uninstall-autostart", action="store_true")
     ap.add_argument("--hidden", action="store_true", help="start in the tray (used at login)")
     ap.add_argument("--headless", action="store_true", help="no window or tray (testing)")
+    ap.add_argument("--uninstall", action="store_true", help="remove Kilowatcher from this PC")
+    ap.add_argument("--quiet", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--wait-for-pid", type=int, help=argparse.SUPPRESS)  # used by updates
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
@@ -91,10 +93,16 @@ def main(argv=None):
         print("Autostart removed" if autostart.uninstall() else "Autostart was not installed")
         return 0
 
+    from . import installer
+    if a.uninstall:
+        return installer.uninstall(quiet=a.quiet)
+
     _setup_logging()
     log = logging.getLogger("kilowatcher")
     from . import updater
     updater.cleanup_old(a.wait_for_pid)  # after a self-update: wait for the old version
+    if not a.headless and installer.ensure_installed(hidden=a.hidden):
+        return 0  # the installed copy has been started
     mutex = _single_instance()
     if mutex is None:  # already running: bring its window up
         _ask_running_instance_to_show()
@@ -142,7 +150,7 @@ def main(argv=None):
 
     upd = updater.Updater(on_restart=shutdown, window_visible=lambda: ui["visible"])
     httpd = server.serve(sampler, on_show=show, ctx={
-        "share": share, "poller": poller, "cloud": sync, "updater": upd})
+        "share": share, "poller": poller, "cloud": sync, "updater": upd, "quit": shutdown})
     log.info("Kilowatcher %s running (data: %s)", __version__, config.DATA_DIR)
 
     try:

@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, config, db, lan, report, tariffs, tokens
+from . import __version__, autostart, config, db, installer, lan, report, tariffs, tokens
 
 log = logging.getLogger("kilowatcher.server")
 STATIC = {
@@ -66,7 +66,10 @@ def make_handler(sampler, on_show=None, ctx=None):
                     return self._json({"settings": config.load(), "version": __version__,
                                        "presets": {k: v["name"] for k, v in
                                                    tariffs.PRESETS.items()},
-                                       "data_dir": str(config.DATA_DIR)})
+                                       "data_dir": str(config.DATA_DIR),
+                                       "autostart": autostart.is_installed(),
+                                       "installed": installer.running_installed(),
+                                       "portable": installer.is_portable()})
                 if u.path == "/api/pcs":
                     return self._json(lan.pcs_overview(sampler, ctx["poller"], ctx.get("cloud")))
                 if u.path == "/api/cloud":
@@ -162,6 +165,16 @@ def make_handler(sampler, on_show=None, ctx=None):
                         return self._json({"error": "unknown preset"}, 400)
                     return self._json({"settings": config.save({
                         "tariff_preset": key, "tariff": copy.deepcopy(tariffs.PRESETS[key])})})
+                if p == "/api/autostart":
+                    if body.get("on"):
+                        autostart.install()
+                    else:
+                        autostart.uninstall()
+                    return self._json({"autostart": autostart.is_installed()})
+                if p == "/api/quit":
+                    if ctx.get("quit"):
+                        threading.Timer(0.3, ctx["quit"]).start()
+                    return self._json({"ok": True})
                 if p == "/api/show":
                     if on_show:
                         on_show()

@@ -104,6 +104,39 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 .via.cloud{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:none}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media (max-width:1000px){.cols2{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- first-run welcome ---------- */
+.wl{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;
+  background:color-mix(in srgb,var(--page) 55%,transparent);backdrop-filter:blur(10px)}
+.wl .box{width:min(620px,100%);background:var(--surface);border-radius:20px;overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.25),inset 0 0 0 1px var(--ring)}
+.wl .hero{padding:26px 30px 22px;color:#fff;background:
+  radial-gradient(120% 140% at 0% 0%,#6a4ce2 0%,transparent 60%),
+  radial-gradient(120% 140% at 100% 0%,#257de0 0%,transparent 60%),
+  radial-gradient(120% 120% at 100% 100%,#f47230 0%,transparent 55%),#141420;display:flex;gap:16px;align-items:center}
+.wl .hero img{width:56px;height:56px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.wl .hero h3{margin:0;font-size:21px;font-weight:650;letter-spacing:-.01em}
+.wl .hero p{margin:2px 0 0;opacity:.85;font-size:13px}
+.wl .body{padding:22px 30px 8px;min-height:250px}
+.wl .step{display:none}.wl .step.on{display:block;animation:wlin .25s ease}
+@keyframes wlin{from{opacity:0;transform:translateY(6px)}}
+.wl h4{margin:0 0 6px;font-size:16px;font-weight:650}
+.wl .lead{color:var(--ink-2);margin:0 0 14px;font-size:13px}
+.wl .feats{display:grid;gap:10px;margin:4px 0 6px}
+.wl .feat{display:flex;gap:12px;align-items:flex-start}
+.wl .feat b{display:block;font-size:13.5px}.wl .feat span{color:var(--ink-2);font-size:12.5px}
+.wl .ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;
+  background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ring)}
+.wl .opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin:8px 0;cursor:pointer;
+  background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ring)}
+.wl .opt input{margin:3px 0 0}.wl .opt b{display:block;font-size:13.5px}.wl .opt span{color:var(--ink-2);font-size:12.5px}
+.wl .foot{display:flex;align-items:center;gap:10px;padding:14px 30px 22px}
+.wl .dots{display:flex;gap:6px;margin-right:auto}
+.wl .dots i{width:7px;height:7px;border-radius:99px;background:var(--grid);transition:all .2s}
+.wl .dots i.on{width:20px;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.wl .skip{all:unset;cursor:pointer;color:var(--ink-3);font-size:12px;margin-right:6px}
+.wl .skip:hover{color:var(--ink)}
+.wl .ok{color:var(--good-ink);font-size:12.5px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -342,6 +375,50 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 </section>
 </main>
 </div>
+
+<div class="wl hide" id="wl" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
+ <div class="box">
+  <div class="hero"><img src="/logo.png" alt=""><div><h3 id="wlTitle">Welcome to Kilowatcher</h3><p>Let's set it up – takes about 30 seconds.</p></div></div>
+  <div class="body">
+   <div class="step on" data-s="0">
+    <h4>See what your PC costs to run</h4>
+    <p class="lead">Kilowatcher measures your PC's power in the background and turns it into money.</p>
+    <div class="feats">
+     <div class="feat"><div class="ico">⚡</div><div><b>Live watts</b><span>GPU, CPU and the rest of the system, from the hardware's own sensors.</span></div></div>
+     <div class="feat"><div class="ico">🧾</div><div><b>Your real bill</b><span>Today, this month and the month-end projection on your own tariff.</span></div></div>
+     <div class="feat"><div class="ico">🔍</div><div><b>Cost per app</b><span>See which game, render or script is using the power.</span></div></div>
+    </div>
+    <label for="wlName">Name for this PC</label><input id="wlName" maxlength="40">
+   </div>
+   <div class="step" data-s="1">
+    <h4>Your electricity tariff</h4>
+    <p class="lead">Pick the closest match. We guessed from your Windows region.</p>
+    <label for="wlPreset">Tariff</label><select id="wlPreset"></select>
+    <label for="wlHouse">Rest of your home's use per month, kWh <span style="color:var(--ink-3)">(optional, from your bill)</span></label>
+    <input id="wlHouse" type="number" min="0" step="10" placeholder="0">
+    <div class="note">Slab tariffs charge more as total use rises, so this helps price your PC's share correctly.
+     Presets are approximate; you can fine-tune every rate later in <b>Tariff &amp; settings</b>.</div>
+   </div>
+   <div class="step" data-s="2">
+    <h4>Runs quietly in the background</h4>
+    <p class="lead">Kilowatcher needs to keep running to measure. It uses well under 1% of your CPU.</p>
+    <label class="opt"><input type="checkbox" id="wlAuto" checked><div><b>Start with Windows</b><span>Opens in the tray when you sign in, so no hours go unmeasured.</span></div></label>
+    <label class="opt"><input type="checkbox" id="wlUpd" checked><div><b>Install updates automatically</b><span>Only updates digitally signed by Zenith are installed.</span></div></label>
+    <div class="ok hide" id="wlInst">✓ Installed for your Windows account – find it in the Start menu; remove it any time from Settings → Apps.</div>
+   </div>
+   <div class="step" data-s="3">
+    <h4>Got more than one PC? <span style="color:var(--ink-3);font-weight:400">(optional)</span></h4>
+    <p class="lead">Install Kilowatcher on each PC and sign in with the same Google account. They all show up together under <b>My PCs</b>, at home, at work, anywhere.</p>
+    <div id="wlG"><button class="gbtn" id="wlGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button>
+     <div class="ok hide" id="wlGst"></div></div>
+    <div class="note">Only a small summary (PC name, watts, kWh, cost, top apps) goes to a private folder in <b>your own</b> Google Drive. You can skip this and do it later from <b>My PCs</b>.</div>
+   </div>
+  </div>
+  <div class="foot"><div class="dots" id="wlDots"><i class="on"></i><i></i><i></i><i></i></div>
+   <button class="skip" id="wlSkip">Skip setup</button>
+   <button class="btn ghost hide" id="wlBack">Back</button><button class="btn" id="wlNext">Get started</button></div>
+ </div>
+</div>
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast">Saved</div>
 
@@ -447,7 +524,8 @@ function fillForm(){const t=S.tariff;
   $('#slabTable tbody').innerHTML=t.slabs.map(slabRow).join('');
   $$('[id^=s_]').forEach(e=>{const k=e.id.slice(2);if(e.type==='checkbox')e.checked=!!S[k];else e.value=S[k]??''});
   $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('')}
-async function loadSettings(){const r=await api('/api/settings');S=r.settings;$('#ver').textContent=r.version;$('#dataDir').textContent=r.data_dir;
+let WL_SHOWN=false;
+async function loadSettings(){const r=await api('/api/settings');S=r.settings;if(!S.onboarded&&!WL_SHOWN){WL_SHOWN=true;wlOpen(r)}$('#ver').textContent=r.version;$('#dataDir').textContent=r.data_dir;
   $('#presetSel').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');fillForm()}
 function collect(){const t={...S.tariff};
   ['name','currency','symbol'].forEach(k=>t[k]=$('#t_'+k).value);
@@ -552,6 +630,40 @@ $('#upCheck').onclick=async()=>{await api('/api/update/check',{});setTimeout(loa
 const doInstall=async()=>{await api('/api/update/install',{});toast('Restarting to update…')};
 $('#upInstall').onclick=doInstall;$('#updNow').onclick=doInstall;
 
+
+// ---------- first-run welcome ----------
+let WS=0;const WN=4;
+function wlGo(n){WS=Math.max(0,Math.min(WN-1,n));
+  $$('#wl .step').forEach(e=>e.classList.toggle('on',+e.dataset.s===WS));
+  $$('#wlDots i').forEach((e,i)=>e.classList.toggle('on',i===WS));
+  $('#wlBack').classList.toggle('hide',WS===0);
+  $('#wlNext').textContent=WS===0?'Get started':WS===WN-1?'Finish':'Next'}
+async function wlOpen(r){
+  $('#wlName').value=S.pc_name||'';
+  $('#wlPreset').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');
+  $('#wlHouse').value=S.household_other_kwh||'';
+  $('#wlAuto').checked=r.portable?!!r.autostart:true;$('#wlUpd').checked=S.auto_update!==false;
+  $('#wlInst').classList.toggle('hide',!r.installed);
+  const c=await api('/api/cloud');$('#wlG').classList.toggle('hide',!c.available);
+  wlGo(0);$('#wl').classList.remove('hide');setTimeout(()=>$('#wlName').focus(),50)}
+async function wlFinish(skip){
+  if(!skip){
+    if($('#wlPreset').value!==S.tariff_preset)await api('/api/tariff/preset',{key:$('#wlPreset').value});
+    await api('/api/autostart',{on:$('#wlAuto').checked});
+    await api('/api/settings',{pc_name:$('#wlName').value.trim()||S.pc_name,household_other_kwh:parseFloat($('#wlHouse').value)||0,
+      auto_update:$('#wlUpd').checked,tariff_confirmed:true,onboarded:true});
+  }else await api('/api/settings',{onboarded:true});
+  $('#wl').classList.add('hide');await loadSettings();loadOverview();toast(skip?'You can change everything in Tariff & settings':'All set!')}
+$('#wlNext').onclick=()=>WS===WN-1?wlFinish(false):wlGo(WS+1);
+$('#wlBack').onclick=()=>wlGo(WS-1);
+$('#wlSkip').onclick=()=>wlFinish(true);
+$('#wlGoogle').onclick=async()=>{await api('/api/cloud/login',{});const st=$('#wlGst');st.classList.remove('hide');
+  st.textContent='Finish signing in in your browser…';
+  const poll=async()=>{const c=await api('/api/cloud');
+    if(c.signed_in){st.textContent='✓ Signed in as '+(c.email||'your Google account');$('#wlGoogle').classList.add('hide');loadCloud()}
+    else if(c.login_state==='waiting')setTimeout(poll,2000);else st.textContent=c.login_error||'Sign-in was cancelled. You can try again later from My PCs.'};poll()};
+document.addEventListener('keydown',e=>{if($('#wl').classList.contains('hide'))return;
+  if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#wlNext').click()}});
 // ---------- start ----------
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawLive();if(OV)loadOverview()});
 addEventListener('resize',()=>{drawLive();if(OV)loadOverview()});

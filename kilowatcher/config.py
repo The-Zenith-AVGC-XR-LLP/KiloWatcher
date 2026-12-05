@@ -28,7 +28,20 @@ def resource_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
-DATA_DIR = Path(os.environ.get("KILOWATCHER_DATA", app_dir() / "data"))
+def _default_data_dir() -> Path:
+    """Developer/portable builds keep data next to them; installed copies use the
+    per-user folder %LOCALAPPDATA%\\Kilowatcher\\data (kept across updates/reinstalls)."""
+    if getattr(sys, "frozen", False):
+        exe = Path(sys.executable).resolve()
+        portable = (os.environ.get("KILOWATCHER_PORTABLE") == "1"
+                    or exe.parent.name.lower() == "dist" or (exe.parent / "portable.txt").exists())
+        if not portable:
+            local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+            return Path(local) / APP_NAME / "data"
+    return app_dir() / "data"
+
+
+DATA_DIR = Path(os.environ.get("KILOWATCHER_DATA") or _default_data_dir())
 DB_PATH = DATA_DIR / "kilowatcher.db"
 SETTINGS_PATH = DATA_DIR / "settings.json"
 LOG_PATH = DATA_DIR / "kilowatcher.log"
@@ -57,6 +70,7 @@ DEFAULTS: dict = {
     "google_client_id": "",       # forks only; the official build bundles oauth_client.json
     "google_client_secret": "",
     "auto_update": True,          # install signed updates automatically
+    "onboarded": False,           # finished (or skipped) the welcome screen
     # --- AI token calculator (beta) ---
     "claude_projects_dir": str(Path.home() / ".claude" / "projects"),
     "usd_to_local": 88.0,

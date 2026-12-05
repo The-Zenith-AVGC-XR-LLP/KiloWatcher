@@ -58,16 +58,16 @@ the bill will be at month end, and **which app is responsible**.
 
 ## Get started in a minute
 
-1. **[Download `Kilowatcher.exe`](https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe)**. No installer, no Python, no admin rights.
-2. Put it in a folder of its own, for example `C:\Users\<you>\Kilowatcher`.
-   *(Not `Program Files`: the app updates itself and needs to be able to write there.)*
-3. Double-click it. If Windows SmartScreen appears, click **More info → Run anyway**
+1. **[Download `Kilowatcher.exe`](https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe)**. No admin rights, no Python, nothing else to install.
+2. Double-click it. If Windows SmartScreen appears, click **More info → Run anyway**
    (the app isn't code-signed yet).
-4. Right-click the tray icon and tick **Start at login**.
-5. Check the tariff on the Overview screen. Kilowatcher guesses it from your Windows region.
+3. Answer three quick questions: a name for the PC, your electricity tariff and whether it
+   starts with Windows. Signing in with Google for multiple PCs is optional.
 
-That's it. Closing the window keeps Kilowatcher measuring in the tray; **Quit** is in the
-tray menu.
+Kilowatcher installs itself for your Windows account (no admin needed) into
+`%LOCALAPPDATA%\Programs\Kilowatcher`, adds itself to the Start menu and keeps itself up to
+date. You can delete the downloaded file afterwards. Closing the window keeps it measuring
+in the tray; **Quit** is in the tray menu.
 
 ## How it works
 
@@ -161,16 +161,19 @@ notified. Settings, data and autostart are kept.
   and answers private addresses only.
 * The Google sign-in token is encrypted with Windows DPAPI, usable only by your Windows
   user on that PC.
-* Your data lives in a `data` folder: `kilowatcher.db`, `settings.json`, `kilowatcher.log`.
+* Your data lives in `%LOCALAPPDATA%\Kilowatcher\data`: `kilowatcher.db`, `settings.json`, `kilowatcher.log`.
 </details>
 
 <details>
 <summary><b>Uninstall</b></summary>
 
-Untick **Start at login** in the tray menu (or run `Kilowatcher.exe --uninstall-autostart`),
-choose **Quit**, then delete the exe and its `data` folder. If you signed in with Google,
-use **Sign out and remove this PC** first, or remove Kilowatcher at
-<https://myaccount.google.com/connections>.
+Windows **Settings → Apps → Installed apps → Kilowatcher → Uninstall**. You'll be asked
+whether to keep your history (in `%LOCALAPPDATA%\Kilowatcher\data`) in case you reinstall.
+If you signed in with Google, use **My PCs → Sign out and remove this PC** first, or remove
+Kilowatcher at <https://myaccount.google.com/connections>.
+
+A copy next to a `portable.txt` file (or run from a `dist` folder) doesn't install itself and
+keeps its data next to the exe.
 </details>
 
 ## For developers
