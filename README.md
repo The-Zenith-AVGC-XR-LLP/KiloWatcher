@@ -1,174 +1,199 @@
-<p align="center"><img src="assets/kilowatcher-logo.png" width="120" alt="Kilowatcher"></p>
+<p align="center">
+  <img src="assets/banner.png" alt="Kilowatcher: see what your PC costs to run, app by app" width="100%">
+</p>
 
-# Kilowatcher
+<p align="center">
+  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rajwardhan-Shinde1/KiloWatcher?style=for-the-badge&color=6a4ce2&label=release"></a>
+  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Rajwardhan-Shinde1/KiloWatcher/total?style=for-the-badge&color=257de0"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00b894?style=for-the-badge"></a>
+</p>
 
-**by Zenith Avgcxr LLP** · open source (MIT) · Windows 10/11
+<p align="center">
+  <b>Your PC's electricity bill, live, broken down by app, in your own currency.</b><br>
+  Built for gamers, creators and anyone training AI at home, by <b>Zenith Avgcxr LLP</b>.
+</p>
 
-Kilowatcher is a small Windows app that runs in the background. It works out what your
-PC costs in electricity, broken down **by app**. It can show **all your PCs in one place**,
-at home, at the office or anywhere, through your Google account or over your home network.
-It also estimates the API-equivalent cost of your local Claude Code usage (beta).
-Nothing leaves your PC unless you sign in with Google, and then it goes only to
-**your own** Google Drive.
+<p align="center">
+  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe">
+    <img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Kilowatcher.exe-f47230?style=for-the-badge">
+  </a>
+</p>
 
-## What it measures
+---
 
-| Part | Source |
+<p align="center">
+  <img src="assets/screens/overview-light.png" alt="Kilowatcher overview: live watts, today's cost, this month and the projected bill" width="92%">
+</p>
+
+## Why Kilowatcher?
+
+That GPU running all night isn't free. Kilowatcher tells you **exactly what it costs**:
+how many watts your PC is pulling right now, what today and this month have cost, what
+the bill will be at month end, and **which app is responsible**.
+
+|  |  |
 |---|---|
-| GPU | `nvidia-smi` board power (one long-lived `nvidia-smi -lms` process, not one spawn per sample) |
-| CPU | Intel RAPL package power from the Windows "Energy Meter" counters; if those are missing, an estimate of idle W + utilisation × (TDP − idle) |
-| Rest of the system | a baseline wattage you set (motherboard, RAM, disks, fans, monitor) |
-| Wall power | (GPU + CPU) ÷ PSU efficiency + baseline |
-| Per app | CPU energy split by each process's CPU share (PDH `Process V2`); GPU energy split by each process's GPU-engine use (`GPU Engine(*)\Utilization Percentage`, `pid_N` instances). Script hosts show their script, for example `python.exe (train_bpt.py)` |
+| ⚡ **Live power** | GPU, CPU and the rest of the system in real watts, read from the hardware's own sensors. |
+| 🧾 **Real bills** | Slab tariffs, fixed charges, duties and taxes. Presets for Indian states (incl. MSEDCL) and 10+ countries, all editable. |
+| 🔍 **Cost per app** | See that `python.exe (train.py)` used 71% of today's energy and what it cost, down to the script name. |
+| 🖥️ **All your PCs** | Home, office, studio: one combined view through your Google account, or over your local network with no account. |
+| 🤖 **AI token costs** *(beta)* | Estimates the API-equivalent cost of your local Claude Code usage, per model and per project. |
+| 🔒 **Private by design** | Runs on your PC. No Zenith servers, no tracking. Synced data goes only to *your own* Google Drive. |
+| 🔄 **Self-updating** | New versions install themselves quietly, and only if they carry Zenith's digital signature. |
+| 🪶 **Featherweight** | Samples every 5 s using about 10 ms of CPU. You won't notice it's there. |
 
-It samples every 5 s, uses about 10 ms of CPU per sample, and writes to SQLite once a
-minute. Time while the PC sleeps is not counted.
+## See it in action
 
-## Install
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screens/apps.png" alt="Energy and cost by app"><p align="center"><b>Energy by app</b>: every process, its kWh and its cost</p></td>
+    <td width="50%"><img src="assets/screens/pcs.png" alt="All your PCs in one place"><p align="center"><b>My PCs</b>: every machine you own, one total</p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screens/tariff.png" alt="Tariff settings with slabs"><p align="center"><b>Your tariff</b>: slabs, duties and taxes, fully editable</p></td>
+    <td width="50%"><img src="assets/screens/overview-dark.png" alt="Dark mode"><p align="center"><b>Dark mode</b>: follows your Windows theme</p></td>
+  </tr>
+</table>
 
-1. Copy `dist\Kilowatcher.exe` anywhere, for example `D:\PowerCost\dist\`.
-2. Run it. The window opens and a tray icon appears.
-   * Closing the window keeps Kilowatcher running in the tray. **Quit** is in the tray menu.
-   * Running the exe again brings the window back.
-3. Autostart at login (per user, no admin): use the tray menu **Start at login**, or run
-   ```powershell
-   .\Kilowatcher.exe --install-autostart
-   ```
-   This adds `Kilowatcher.lnk` to your Startup folder, which starts the app in the tray (`--hidden`).
+## Get started in a minute
 
-### Uninstall autostart
+1. **[Download `Kilowatcher.exe`](https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe)**. No installer, no Python, no admin rights.
+2. Put it in a folder of its own, for example `C:\Users\<you>\Kilowatcher`.
+   *(Not `Program Files`: the app updates itself and needs to be able to write there.)*
+3. Double-click it. If Windows SmartScreen appears, click **More info → Run anyway**
+   (the app isn't code-signed yet).
+4. Right-click the tray icon and tick **Start at login**.
+5. Check the tariff on the Overview screen. Kilowatcher guesses it from your Windows region.
 
-Untick **Start at login** in the tray menu, or run:
+That's it. Closing the window keeps Kilowatcher measuring in the tray; **Quit** is in the
+tray menu.
 
-```powershell
-.\Kilowatcher.exe --uninstall-autostart
+## How it works
+
+```mermaid
+flowchart LR
+    GPU["🎮 GPU<br/>nvidia-smi"] --> S
+    CPU["🧠 CPU<br/>Intel RAPL counters"] --> S
+    BASE["🔌 Rest of system<br/>your baseline watts"] --> S
+    PROC["📋 Per-process<br/>CPU time + GPU engine use"] --> S
+    S(("Kilowatcher<br/>every 5 s")) --> DB[("SQLite<br/>on your PC")]
+    DB --> UI["📊 App window<br/>watts · kWh · cost"]
+    DB -. optional .-> G["☁️ Your Google Drive<br/>small summary only"]
+    DB -. optional .-> L["🏠 Other PCs on your LAN"]
 ```
 
-You can also delete `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Kilowatcher.lnk`
-by hand. To remove the app completely, quit it, then delete the exe and the `data` folder.
+| Part | Where the number comes from |
+|---|---|
+| GPU | `nvidia-smi` board power, from one long-lived process rather than one per sample |
+| CPU | Intel RAPL package power via the Windows "Energy Meter" counters; without them, an estimate from utilisation × TDP |
+| Rest of the system | a baseline wattage you set for motherboard, RAM, disks, fans and monitor |
+| Wall power | (GPU + CPU) ÷ PSU efficiency + baseline |
+| Per app | CPU energy split by each process's CPU share; GPU energy split by its GPU-engine use. Script hosts show their script, like `python.exe (train.py)` |
 
-## Updates
+Time while the PC sleeps isn't counted.
 
-Kilowatcher checks for a new version once a day, plus whenever you click **Check for updates**
-(Tariff & settings → Updates). It downloads updates in the background and installs them
-**only if their digital signature is valid**: each release is signed with Zenith's private
-Ed25519 key, and the app also checks the file's SHA-256. If the app is in the tray, it
-updates and restarts by itself. If the window is open, a **Restart and update** banner
-appears instead, and the update installs when you close the window. Untick **Install
-updates automatically** to only be notified. Your settings, data and autostart stay as
-they are.
+## All your PCs in one place
 
-## Settings (Tariff & settings tab)
+**PCs in different places: sign in with Google.**
+On each PC open **My PCs → Sign in with Google** and pick the same account. Each PC shows up
+on the others within about 5 minutes. Each PC saves one small summary (name, watts, kWh,
+cost, top apps) to a hidden Kilowatcher folder in *your own* Drive. Kilowatcher can't see
+your other files, and AI-token data never leaves the PC. **Sign out and remove this PC**
+deletes its file again.
 
-* On first run Kilowatcher guesses a preset from your Windows region. The Overview asks
+**PCs on the same network: no account needed.**
+On the PC you want to watch, open **My PCs → Share this PC** (Windows Firewall will ask:
+allow it on *private* networks). On your main PC click **Scan network** and enter the
+pairing token it shows. PCs on one network share one meter, so their combined cost uses
+your slabs on the total.
+
+<details>
+<summary><b>Tariff and settings in detail</b></summary>
+
+* On first run Kilowatcher picks a preset from your Windows region and asks
   "Is this your electricity tariff?" until you confirm or change it.
-* **Preset**: Indian state tariffs (including **Maharashtra MSEDCL** LT-I residential
-  slabs, fixed charge, wheeling and 16% electricity duty) and country presets (US, UK,
-  DE, FR, CA, AU, JP, AE, SG, CN, BR). The presets are *approximate*, so check them
-  against your bill.
-* Every part of the tariff can be edited: slabs (telescopic or not), per-kWh extras
-  (wheeling, FAC, levies), fixed charge, duty %, tax %, currency code and symbol.
+* **Presets**: Indian state tariffs, including **Maharashtra MSEDCL** LT-I residential
+  slabs, fixed charge, wheeling and 16% electricity duty, plus US, UK, DE, FR, CA, AU, JP,
+  AE, SG, CN and BR. Presets are *approximate*, so check them against your bill.
+* Everything is editable: slabs (telescopic or not), per-kWh extras (wheeling, FAC,
+  levies), fixed charge, duty %, tax %, currency code and symbol.
 * **Rest of household kWh/month**: slabs apply to the whole meter, so the PC's kWh are
   priced *on top of* the rest of your home's use.
 * **Count fixed charge as PC cost**: off by default.
-* **Power model**: baseline W, PSU efficiency, plus CPU TDP and idle W (used only without
-  RAPL), and the sample interval.
+* **Power model**: baseline W, PSU efficiency, CPU TDP and idle W (used only without RAPL),
+  and the sample interval.
+</details>
 
-The Overview tab shows cost today, this month and the month projection. The projection
-uses your measured average draw and uptime.
+<details>
+<summary><b>AI token cost (beta)</b></summary>
 
-## All your PCs in one place (My PCs tab)
+Kilowatcher reads `%USERPROFILE%\.claude\projects\**\*.jsonl` incrementally and keeps
+**only** the token counts (`message.usage`), the model name, ids for de-duplication, the
+timestamp and the project folder name. **Message text is never stored or sent.**
 
-### Option 1: Google account (PCs in different places)
+The result is an **estimated API-equivalent cost**: what the tokens would cost at
+pay-as-you-go prices, not what you're billed. Prices per 1M tokens are editable; a cache
+read costs 0.1× input, a 5-minute cache write 1.25× and a 1-hour cache write 2×. You can
+add manual entries for other AI tools and a monthly subscription to compare against.
+</details>
 
-1. Install Kilowatcher on each PC.
-2. On each PC, open **My PCs** and click **Sign in with Google**. Pick the same Google
-   account on every PC and click **Allow**.
-3. That's it. Each PC appears on the others within about 5 minutes and keeps updating.
+<details>
+<summary><b>Updates and security</b></summary>
 
-What gets synced: each PC saves one small summary to a private Kilowatcher folder in your
-own Google Drive (Drive's hidden *app data* folder). The summary holds the PC name, live
-watts, today/month/projected kWh and cost, the last 60 days of daily kWh, and the top 5
-apps. Kilowatcher can't see your other Drive files, AI-token data is never uploaded, and
-Zenith runs no server, so nobody else sees your data. To stop syncing, click **Sign out**.
-**Sign out and remove this PC from my account** also deletes that PC's file from your Drive.
-You can also remove Kilowatcher from <https://myaccount.google.com/connections>.
+Kilowatcher checks GitHub Releases once a day, or when you click **Check for updates**
+(Tariff & settings → Updates). An update installs **only if** its manifest carries a valid
+Ed25519 signature from Zenith's private key **and** the download matches the signed
+SHA-256. A hijacked download or account alone can't push a fake update.
 
-Costs: PCs at other locations keep **their own tariff** (they're on a different meter).
-If a PC uses another currency, its cost is listed separately.
+In the tray it updates and restarts by itself; with the window open you get a
+**Restart and update** banner instead. Untick **Install updates automatically** to only be
+notified. Settings, data and autostart are kept.
+</details>
 
-### Option 2: Same network, no account
+<details>
+<summary><b>Privacy</b></summary>
 
-1. On each PC you want to watch, open **My PCs → Share this PC**, tick it and save.
-   That PC then shows its IP, port (default **8788**) and a **pairing token**.
-   On first use, Windows Firewall asks whether to allow Kilowatcher. Allow it on
-   **private** networks only.
-2. On your main PC, click **Scan network**, or type the IP. Enter the token and click **Add PC**.
+* The interface is served only on `127.0.0.1:8787` inside the app window; requests with a
+  foreign `Host` or `Origin` are refused.
+* No internet connections except: update checks to GitHub, and Google only after you
+  click **Sign in with Google**. LAN sharing is off by default, read-only, token-protected
+  and answers private addresses only.
+* The Google sign-in token is encrypted with Windows DPAPI, usable only by your Windows
+  user on that PC.
+* Your data lives in a `data` folder: `kilowatcher.db`, `settings.json`, `kilowatcher.log`.
+</details>
 
-PCs on the same network share one meter, so their combined cost uses the main PC's
-tariff with the slabs applied to the total.
+<details>
+<summary><b>Uninstall</b></summary>
 
-Security: sharing is **off by default**. When it's on, the LAN service is read-only and
-needs the token. It answers only private/link-local addresses, and discovery replies
-carry only the PC name and port. **New pairing token** revokes the old token.
+Untick **Start at login** in the tray menu (or run `Kilowatcher.exe --uninstall-autostart`),
+choose **Quit**, then delete the exe and its `data` folder. If you signed in with Google,
+use **Sign out and remove this PC** first, or remove Kilowatcher at
+<https://myaccount.google.com/connections>.
+</details>
 
-## AI token cost (beta)
-
-Kilowatcher reads `%USERPROFILE%\.claude\projects\**\*.jsonl` incrementally. From each
-line it keeps **only** `message.usage` (input, output, cache write 5 m/1 h, cache read),
-`message.model`, the message and request ids (to remove duplicates), the timestamp and
-the project folder name. **Message text is never stored or sent.**
-
-The cost is an **estimated API-equivalent**: what the tokens would cost at
-pay-as-you-go prices, not what you're billed. Prices are per 1M tokens and editable.
-A cache read costs 0.1× input, a 5 min cache write 1.25× input, and a 1 h cache write
-2× input. You can add manual entries for other agents and a monthly subscription cost
-to compare against.
-
-## Privacy
-
-* The UI runs inside the app window and is served only on `127.0.0.1:8787`. Requests
-  with a foreign `Host` or `Origin` header are refused.
-* Kilowatcher makes no internet connections unless you click **Sign in with Google**.
-  Then it talks only to Google (sign-in plus your Drive's app data folder). The other
-  network option is the LAN sharing described above. Both are off by default.
-* The Google sign-in token is encrypted with Windows DPAPI, so only your Windows user on
-  that PC can use it.
-* Data lives in the `data` folder next to the project: `kilowatcher.db`, `settings.json`
-  and `kilowatcher.log`.
-
-## Build from source
+## For developers
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-`build.ps1` creates a `uv` venv (Python 3.12), installs the dependencies, regenerates the
-icons (`tools\make_logo.py`), runs the tests and builds `dist\Kilowatcher.exe` with
-PyInstaller. To run from source:
+`build.ps1` creates a `uv` venv (Python 3.12), installs dependencies, regenerates the icons,
+runs the tests and builds `dist\Kilowatcher.exe` with PyInstaller. Run from source with
+`.venv\Scripts\python -m kilowatcher`; useful flags are `--hidden` (start in the tray) and
+`--headless` (no window, for testing). `KILOWATCHER_DATA` and `KILOWATCHER_PORT` override the
+data folder and port.
 
-```powershell
-.venv\Scripts\python -m kilowatcher
-```
+<details>
+<summary><b>Publishing a release (maintainers)</b></summary>
 
-Useful flags: `--hidden` (start in the tray), `--headless` (no window or tray, for testing).
-`KILOWATCHER_DATA` and `KILOWATCHER_PORT` override the data folder and the UI port.
+One time: `tools\release.py keygen` creates the signing key in
+`%USERPROFILE%\.kilowatcher-release\` (**back it up, never share it**: without it existing
+installs can't be updated, and anyone holding it could), and `tools\release.py repo OWNER/NAME`
+sets the repository the app checks.
 
-## Publishing a release (publisher)
-
-One time:
-
-```powershell
-.venv\Scripts\python tools\release.py keygen
-```
-
-```powershell
-.venv\Scripts\python tools\release.py repo OWNER/NAME
-```
-
-`keygen` creates the signing key in `%USERPROFILE%\.kilowatcher-release\`. **Back it up and
-never share it.** Without it you can't update existing installs, and anyone who has it can.
-`repo` sets the GitHub repository the app checks. Each release:
+Each release:
 
 ```powershell
 .venv\Scripts\python tools\release.py bump 1.0.1
@@ -183,15 +208,20 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
 Then create GitHub release `v1.0.1` and upload `Kilowatcher.exe`, `latest.json` and
-`latest.json.sig` from `release1.0.1\`. The `sign` step prints the exact
-`gh release create` command.
-
-## Publishing builds with Google sign-in
-
-See [docs/GOOGLE_SIGNIN_SETUP.md](docs/GOOGLE_SIGNIN_SETUP.md). It's a one-time setup by the
-publisher, and after that users only click **Sign in with Google**.
+`latest.json.sig` from `release\v1.0.1\`. Google sign-in for official builds is a one-time
+setup described in [docs/GOOGLE_SIGNIN_SETUP.md](docs/GOOGLE_SIGNIN_SETUP.md).
+</details>
 
 ## License
 
-The code is under the MIT license. The Zenith name and eagle logo are trademarks of
-Zenith Avgcxr LLP and are not covered by the MIT license (see `LICENSE`).
+The code is open source under the [MIT license](LICENSE). The Zenith name and eagle logo
+are trademarks of Zenith Avgcxr LLP and are not covered by it, so forks need their own
+name and logo.
+
+<p align="center">
+  <a href="https://www.thezenithstudio.com"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/zenith-logo.png">
+    <img src="assets/zenith-logo-dark.png" alt="The Zenith" height="44">
+  </picture></a><br>
+  <sub>Made with ⚡ by Zenith Avgcxr LLP</sub>
+</p>

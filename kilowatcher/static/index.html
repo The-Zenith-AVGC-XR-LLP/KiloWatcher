@@ -555,7 +555,8 @@ $('#upInstall').onclick=doInstall;$('#updNow').onclick=doInstall;
 // ---------- start ----------
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawLive();if(OV)loadOverview()});
 addEventListener('resize',()=>{drawLive();if(OV)loadOverview()});
-loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate()});
+loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate();
+  const t=document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);if(t)t.click()});
 setInterval(loadUpdate,10*60*1000);
 setInterval(loadLive,5000);setInterval(()=>{if(!$('#overview').classList.contains('hide'))loadOverview()},60000);
 setInterval(()=>{if(!$('#pcs').classList.contains('hide'))loadPCs()},10000);
