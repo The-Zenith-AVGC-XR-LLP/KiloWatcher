@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilowatcher</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+/* Theme tokens shared with the Zenith BPT "Model Lab" dashboard (light + dark follow Windows) */
+:root{
+  color-scheme:light;
+  --page:#f4f5f7;--surface:#ffffff;--surface-2:#f9fafb;--ring:rgba(11,11,11,.09);
+  --ink:#191919;--ink-2:#666666;--ink-3:#8a8a8a;--grid:#e7e7e7;--axis:#c2c2c2;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;
+  --good:#0aac23;--warn:#fbb315;--crit:#dc3c3d;--good-ink:#006c10;
+  --accent:#6a4ce2;--accent-2:#257de0;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);
+  --gpu:var(--s2);--cpu:var(--s1);--base:var(--ink-3);--cost:var(--s4);--tok:var(--accent);
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --page:#0b0b0d;--surface:#151518;--surface-2:#1b1b1f;--ring:rgba(255,255,255,.08);
+  --ink:#efefef;--ink-2:#9c9c9c;--ink-3:#747474;--grid:#2a2a2e;--axis:#474747;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;
+  --good-ink:#53c556;--accent:#9887ef;--accent-2:#338ced;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--page);color:var(--ink);
+  font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:224px 1fr;height:100vh}
+nav{background:var(--surface);box-shadow:inset -1px 0 0 var(--ring);display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;gap:12px;align-items:center;padding:0 6px 18px}
+.brand img{width:38px;height:38px;border-radius:10px}
+.brand b{font-size:18px;font-weight:650;letter-spacing:-.01em}
+.brand small{display:block;color:var(--ink-2);font-size:12px}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;
+  color:var(--ink-2);margin:2px 0;font-weight:500}
+nav button:hover{background:var(--surface-2);color:var(--ink)}
+nav button.on{background:var(--surface-2);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--ring),inset 3px 0 0 var(--accent)}
+nav .grow{flex:1}
+.zenith{height:30px;margin:0 0 10px;background:var(--ink);opacity:.85;
+  -webkit-mask:url(/zenith-logo.png) left center/contain no-repeat;mask:url(/zenith-logo.png) left center/contain no-repeat}
+nav .foot{color:var(--ink-3);font-size:12px;padding:10px 6px 0;box-shadow:0 -1px 0 var(--ring)}
+.beta{font-size:10.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:999px;padding:1px 7px;margin-left:auto}
+main{overflow:auto;padding:20px 24px 40px}
+h1{font-size:20px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+h1 .beta{margin-left:0}
+.sub{color:var(--ink-2);margin:0 0 16px;font-size:13px}
+.grid{display:grid;gap:14px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card,.panel{background:var(--surface);border-radius:14px;box-shadow:var(--shadow),inset 0 0 0 1px var(--ring);padding:16px 18px;min-width:0}
+.card .k{color:var(--ink-2);font-size:12px;font-weight:500}
+.card .v{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .s{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}
+.panel{margin-top:14px}
+.panel h2{font-size:13px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.panel h2 .r{margin-left:auto;font-weight:400;color:var(--ink-2);font-size:12px}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink-2);font-weight:400}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid)}
+th{color:var(--ink-2);font-weight:500;font-size:12px}
+td.n,th.n{text-align:right}
+tr:hover td{background:var(--surface-2)}
+.bar{height:6px;background:var(--grid);border-radius:99px;overflow:hidden;min-width:60px}
+.bar>span{display:block;height:100%;border-radius:99px}
+.seg{display:inline-flex;background:var(--surface);border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--ring)}
+.seg button{all:unset;cursor:pointer;padding:5px 12px;border-radius:7px;color:var(--ink-2);font-size:12.5px}
+.seg button.on{background:var(--surface-2);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--ring)}
+label{display:block;color:var(--ink-2);font-size:12px;margin:10px 0 4px}
+input,select{background:var(--surface-2);border:0;box-shadow:inset 0 0 0 1px var(--ring);color:var(--ink);border-radius:7px;padding:7px 9px;
+  font:inherit;font-variant-numeric:tabular-nums;width:100%}
+input[type=checkbox]{width:auto;margin-right:6px;accent-color:var(--accent)}
+input:focus,select:focus{outline:2px solid var(--s1);outline-offset:0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+.btn{all:unset;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:600;padding:8px 16px;border-radius:9px}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ring)}
+.btn.ghost:hover{background:var(--surface-2);filter:none}
+.btn.sm{padding:4px 10px;font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note{color:var(--ink-2);font-size:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ring);border-radius:10px;padding:9px 12px;margin-top:12px}
+.warn{color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 45%,transparent);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--ring);color:var(--ink-2)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--good) 0%,transparent)}}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
+.hide{display:none!important}
+.tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);box-shadow:var(--shadow),inset 0 0 0 1px var(--ring);
+  border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap;z-index:9;display:none;font-variant-numeric:tabular-nums}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--surface);color:var(--good-ink);box-shadow:var(--shadow),inset 0 0 0 1px var(--ring);
+  padding:8px 14px;border-radius:9px;font-weight:600;opacity:0;transition:opacity .3s}
+.gbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:12px;background:#fff;color:#1f1f1f;
+  border-radius:999px;padding:10px 20px 10px 14px;font:500 14px/20px "Segoe UI",Roboto,sans-serif;
+  box-shadow:inset 0 0 0 1px #747775}
+.gbtn:hover{background:#f6f8fc}
+.gbtn svg{width:20px;height:20px}
+.acct{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.acct .who{font-weight:600}
+.via{font-size:11px;padding:1px 7px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--ring);color:var(--ink-2);margin-left:6px}
+.via.cloud{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:none}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:1000px){.cols2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="brand"><img src="/logo.png" alt=""><div><b>Kilowatcher</b><small>by Zenith Avgcxr LLP</small></div></div>
+  <button data-tab="overview" class="on">⚡ Overview</button>
+  <button data-tab="apps">▦ Apps</button>
+  <button data-tab="pcs">🖥 My PCs</button>
+  <button data-tab="tariff">₹ Tariff &amp; settings</button>
+  <button data-tab="tokens">◆ AI tokens <span class="beta">BETA</span></button>
+  <div class="grow"></div>
+  <div class="foot">
+    <div class="zenith" role="img" aria-label="The Zenith"></div>
+    <div><span class="live-dot"></span> <span id="navLive">—</span></div>
+    <div style="margin-top:6px">v<span id="ver"></span> · Open source (MIT)</div>
+    <div id="privacyLine">All data stays on this PC</div>
+  </div>
+</nav>
+<main>
+<div class="warn hide" id="updBanner" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+  <span>✨ <b>Kilowatcher <span id="updBannerV"></span> is ready.</b> It installs when you close this window, or now:</span>
+  <button class="btn sm" id="updNow">Restart and update</button></div>
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview">
+  <h1>Overview</h1>
+  <p class="sub" id="tariffLine">—</p>
+  <div class="warn hide" id="tariffAsk" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <span>Is this your electricity tariff? <b id="tariffAskName"></b> — prices are only right if it matches your bill.</span>
+    <button class="btn sm" id="tariffYes">Yes, that's mine</button><button class="btn ghost sm" id="tariffChange">Change tariff</button></div>
+  <div class="grid cards">
+    <div class="card"><div class="k">Drawing now</div><div class="v" id="nowW">—</div><div class="s" id="nowSplit">—</div></div>
+    <div class="card"><div class="k">Today</div><div class="v" id="todayCost">—</div><div class="s" id="todayKwh">—</div></div>
+    <div class="card"><div class="k">This month</div><div class="v" id="monthCost">—</div><div class="s" id="monthKwh">—</div></div>
+    <div class="card"><div class="k">Month projection</div><div class="v" id="projCost">—</div><div class="s" id="projKwh">—</div></div>
+  </div>
+  <div class="panel">
+    <h2>Live power (wall watts, last hour)
+      <span class="legend"><span><i style="background:var(--gpu)"></i>GPU</span><span><i style="background:var(--cpu)"></i>CPU</span><span><i style="background:var(--base)"></i>Rest of system</span></span>
+      <span class="r" id="liveSrc"></span></h2>
+    <canvas id="liveChart" height="220"></canvas>
+  </div>
+  <div class="cols2">
+    <div class="panel">
+      <h2>Daily energy &amp; cost (last 30 days)<span class="r legend"><span><i style="background:var(--gpu)"></i>kWh</span><span><i style="background:var(--cost)"></i>cost</span></span></h2>
+      <canvas id="dailyChart" height="220"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Using power right now<span class="r">CPU-time + GPU-engine share</span></h2>
+      <table id="nowApps"><tbody></tbody></table>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Monthly history</h2>
+    <table id="monthTable"><thead><tr><th>Month</th><th class="n">kWh</th><th class="n">Cost</th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<!-- ================= APPS ================= -->
+<section id="apps" class="hide">
+  <h1>Energy by app</h1>
+  <p class="sub">Each process gets the CPU energy matching its share of CPU time and the GPU energy matching its share of GPU-engine use. "Base system" is the fixed wattage you set for the motherboard, RAM, disks, fans and monitor.</p>
+  <div class="row">
+    <div class="seg" id="appPeriod"><button data-p="today" class="on">Today</button><button data-p="7d">7 days</button><button data-p="month">This month</button></div>
+    <span class="pill" id="appRate"></span>
+  </div>
+  <div class="panel">
+    <table id="appTable"><thead><tr><th>App</th><th class="n">GPU kWh</th><th class="n">CPU kWh</th><th class="n">Base kWh</th><th class="n">Total kWh</th><th style="width:18%">Share</th><th class="n">Cost</th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+
+<!-- ================= PCs (LAN) ================= -->
+<section id="pcs" class="hide">
+  <h1>PCs on your network</h1>
+  <p class="sub">Track every PC you own in one place: sign in with Google on each PC, or connect PCs on the same network without an account.</p>
+  <div class="grid cards">
+    <div class="card"><div class="k">All PCs now</div><div class="v" id="pcNow">—</div><div class="s" id="pcOnline">—</div></div>
+    <div class="card"><div class="k">All PCs today</div><div class="v" id="pcToday">—</div><div class="s">kWh, combined</div></div>
+    <div class="card"><div class="k">All PCs this month</div><div class="v" id="pcMonth">—</div><div class="s" id="pcMonthK">—</div></div>
+    <div class="card"><div class="k">Month projection</div><div class="v" id="pcProj">—</div><div class="s" id="pcProjK">—</div></div>
+  </div>
+  <div class="panel" id="cloudPanel">
+    <h2>All my PCs, anywhere<span class="r">via your Google account</span></h2>
+    <div id="cl_out" class="acct">
+      <button class="gbtn" id="cl_login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button>
+      <span style="color:var(--ink-2);font-size:13px">Sign in with the same Google account on each PC (home, office, anywhere). They'll show up here automatically.</span>
+    </div>
+    <div id="cl_wait" class="acct hide"><span class="live-dot"></span><span>Finish signing in in the browser window that just opened…</span></div>
+    <div id="cl_in" class="acct hide">
+      <span>Signed in as <span class="who" id="cl_email"></span></span><span class="pill" id="cl_stat"></span>
+      <button class="btn ghost sm" id="cl_sync">Sync now</button><button class="btn ghost sm" id="cl_logout">Sign out</button>
+    </div>
+    <div id="cl_bye" class="note hide"><b>Sign out of Google on this PC?</b>
+      <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="cl_bye_keep">Sign out</button>
+      <button class="btn ghost sm" id="cl_bye_del" style="color:var(--crit)">Sign out and remove this PC from my account</button>
+      <button class="btn ghost sm" id="cl_bye_cancel">Cancel</button></div></div>
+    <div id="cl_na" class="note hide">Google sign-in isn't included in this build. You can still add PCs on the same network below.</div>
+    <div id="cl_err" class="note hide" style="color:var(--crit)"></div>
+    <div class="note">Each PC saves only a small summary (PC name, watts, kWh, cost, top apps) to a private Kilowatcher folder in <b>your own</b> Google Drive. Kilowatcher can't see your other Drive files, and AI-token data never leaves the PC.</div>
+  </div>
+  <div class="panel">
+    <h2>My PCs<span class="r">PCs on this network share this PC's meter; PCs elsewhere use their own tariff</span></h2>
+    <table id="pcTable"><thead><tr><th>PC</th><th>Status</th><th class="n">Now</th><th class="n">Today kWh</th><th class="n">Month kWh</th><th class="n">Month cost (own tariff)</th><th>Top app today</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="panel">
+    <h2>Daily kWh by PC (last 30 days)<span class="r legend" id="pcLegend"></span></h2>
+    <canvas id="pcChart" height="200"></canvas>
+  </div>
+  <div class="cols2">
+    <div class="panel">
+      <h2>Add a PC on this network <span class="r">no account needed</span></h2>
+      <div class="form">
+        <div><label>IP address or hostname</label><input id="pa_host" placeholder="192.168.1.20"></div>
+        <div><label>Port</label><input id="pa_port" type="number" value="8788"></div>
+        <div><label>Pairing token (shown on that PC)</label><input id="pa_token"></div>
+        <div><label>Display name (optional)</label><input id="pa_name" placeholder="Gaming rig"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="pa_add">Add PC</button><button class="btn ghost" id="pa_scan">Scan network</button><span class="pill hide" id="pa_msg"></span></div>
+      <table id="scanTable" style="margin-top:10px"><tbody></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Share this PC</h2>
+      <label style="color:var(--ink)"><input type="checkbox" id="sh_on">Let other Kilowatchers on my LAN read this PC's power &amp; cost</label>
+      <div class="form">
+        <div><label>This PC's name</label><input id="sh_name"></div>
+        <div><label>LAN port (TCP + UDP)</label><input id="sh_port" type="number"></div>
+      </div>
+      <div id="sh_info" class="note"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="sh_save">Save</button><button class="btn ghost" id="sh_regen">New pairing token</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TARIFF ================= -->
+<section id="tariff" class="hide">
+  <h1>Tariff &amp; settings</h1>
+  <p class="sub">Presets are approximate public residential rates. Check them against your own bill; every field can be edited.</p>
+  <div class="panel">
+    <h2>Tariff</h2>
+    <div class="row">
+      <div style="flex:1;min-width:280px"><label>Preset</label><select id="presetSel"></select></div>
+      <div style="padding-top:26px"><button class="btn ghost" id="applyPreset">Load preset</button></div>
+    </div>
+    <div class="form">
+      <div><label>Tariff name</label><input id="t_name"></div>
+      <div><label>Currency code</label><input id="t_currency"></div>
+      <div><label>Currency symbol</label><input id="t_symbol"></div>
+      <div><label>Fixed charge / month</label><input id="t_fixed_monthly" type="number" step="any"></div>
+      <div><label>Per-kWh extra (wheeling, FAC, levies)</label><input id="t_per_kwh_extra" type="number" step="any"></div>
+      <div><label>Electricity duty %</label><input id="t_duty_pct" type="number" step="any"></div>
+      <div><label>Tax % (GST / VAT)</label><input id="t_tax_pct" type="number" step="any"></div>
+      <div><label>&nbsp;</label><label style="color:var(--text)"><input type="checkbox" id="t_telescopic">Telescopic slabs (each slab billed at its own rate)</label></div>
+    </div>
+    <label>Energy-charge slabs (monthly kWh). Leave "up to" empty for the last slab.</label>
+    <table id="slabTable"><thead><tr><th>Up to kWh</th><th>Rate / kWh</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="addSlab">+ Add slab</button></div>
+    <div class="note" id="t_note"></div>
+  </div>
+  <div class="panel">
+    <h2>How your PC is billed</h2>
+    <div class="form">
+      <div><label>Rest of household, kWh / month</label><input id="s_household_other_kwh" type="number" step="any"></div>
+      <div><label>&nbsp;</label><label style="color:var(--text)"><input type="checkbox" id="s_include_fixed_in_pc_cost">Count the fixed charge as PC cost</label></div>
+    </div>
+    <div class="note">Slabs apply to the whole meter. Kilowatcher prices the PC's kWh <b>on top of</b> the rest of the household, so with 200 kWh of other use the PC is billed at the higher slabs it pushes you into.</div>
+  </div>
+  <div class="panel">
+    <h2>Power model</h2>
+    <div class="form">
+      <div><label>Rest-of-system baseline (W): motherboard, RAM, disks, fans, monitor</label><input id="s_baseline_w" type="number" step="any"></div>
+      <div><label>PSU efficiency %</label><input id="s_psu_efficiency_pct" type="number" step="any"></div>
+      <div><label>CPU TDP (W), only used if RAPL is unavailable</label><input id="s_cpu_tdp_w" type="number" step="any"></div>
+      <div><label>CPU idle (W), only used if RAPL is unavailable</label><input id="s_cpu_idle_w" type="number" step="any"></div>
+      <div><label>Sample interval (s)</label><input id="s_sample_interval_s" type="number" min="1" step="1"></div>
+    </div>
+    <div class="note">Wall watts = (GPU board power + CPU package power) ÷ PSU efficiency + baseline. GPU power comes from <code>nvidia-smi</code> and CPU from Intel RAPL ("Energy Meter" counters). Data folder: <code id="dataDir"></code></div>
+  </div>
+  <div class="panel">
+    <h2>Updates</h2>
+    <div class="row"><span>Version <b id="upCur"></b></span><span class="pill" id="upState">—</span>
+      <button class="btn ghost sm" id="upCheck">Check for updates</button>
+      <button class="btn sm hide" id="upInstall">Restart and update</button></div>
+    <label style="color:var(--ink)"><input type="checkbox" id="s_auto_update">Install updates automatically (when Kilowatcher is in the tray)</label>
+    <div class="note" id="upNote">Updates come from Zenith's official GitHub releases and are installed only if their digital signature checks out.</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="saveTariff">Save settings</button></div>
+</section>
+
+<!-- ================= TOKENS ================= -->
+<section id="tokens" class="hide">
+  <h1>AI token cost <span class="beta">BETA</span></h1>
+  <div class="warn">Estimated <b>API-equivalent</b> cost: what these tokens would cost at pay-as-you-go API prices, not what you are billed. Kilowatcher reads only token counts and model names from local Claude Code transcripts, never message text, and sends nothing anywhere.</div>
+  <div class="grid cards" style="margin-top:14px">
+    <div class="card"><div class="k">Claude Code today</div><div class="v" id="tkToday">—</div><div class="s" id="tkTodayL"></div></div>
+    <div class="card"><div class="k">Claude Code this month</div><div class="v" id="tkMonth">—</div><div class="s" id="tkMonthL"></div></div>
+    <div class="card"><div class="k">Other agents (manual)</div><div class="v" id="tkManual">—</div><div class="s">this month</div></div>
+    <div class="card"><div class="k">Subscription</div><div class="v" id="tkSub">—</div><div class="s" id="tkSubS"></div></div>
+  </div>
+  <div class="panel">
+    <h2>Daily API-equivalent cost (USD)<span class="r" id="tkScan"></span><button class="btn ghost sm" id="tkRescan">Rescan now</button></h2>
+    <canvas id="tokChart" height="200"></canvas>
+  </div>
+  <div class="cols2">
+    <div class="panel"><h2>By model, this month</h2>
+      <table id="tkModels"><thead><tr><th>Model</th><th class="n">Input</th><th class="n">Output</th><th class="n">Cache write</th><th class="n">Cache read</th><th class="n">USD</th></tr></thead><tbody></tbody></table></div>
+    <div class="panel"><h2>By project, this month</h2>
+      <table id="tkProjects"><thead><tr><th>Project</th><th class="n">Requests</th><th class="n">Tokens</th><th class="n">USD</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="cols2">
+    <div class="panel"><h2>Manual entries (other agents and services)</h2>
+      <div class="form">
+        <div><label>Date</label><input id="m_day" type="date"></div>
+        <div><label>Agent / service</label><input id="m_agent" placeholder="e.g. Cursor, Copilot, OpenAI API"></div>
+        <div><label>Note</label><input id="m_note"></div>
+        <div><label>Cost (USD)</label><input id="m_cost" type="number" step="any"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="m_add">Add entry</button></div>
+      <table id="tkManualT" style="margin-top:10px"><tbody></tbody></table>
+    </div>
+    <div class="panel"><h2>Prices (USD per 1M tokens)</h2>
+      <table id="priceTable"><thead><tr><th>Model id prefix</th><th>Input</th><th>Output</th><th></th></tr></thead><tbody></tbody></table>
+      <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="addPrice">+ Add model</button></div>
+      <div class="form">
+        <div><label>Cache read × input</label><input id="s_cache_read_mult" type="number" step="any"></div>
+        <div><label>Cache write (5 min) × input</label><input id="s_cache_write_mult" type="number" step="any"></div>
+        <div><label>Cache write (1 h) × input</label><input id="s_cache_write_1h_mult" type="number" step="any"></div>
+        <div><label>1 USD in your currency</label><input id="s_usd_to_local" type="number" step="any"></div>
+        <div><label>Subscription, USD / month</label><input id="s_ai_subscription_usd_month" type="number" step="any"></div>
+        <div><label>Claude projects folder</label><input id="s_claude_projects_dir"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="savePrices">Save</button></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast">Saved</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let S=null, SYM='₹', LIVE=[], OV=null;
+const api=(p,b)=>fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json());
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=(v,sym=SYM)=>v==null?'—':sym+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd=v=>'$'+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=(v,d=2)=>Number(v||0).toLocaleString(undefined,{maximumFractionDigits:d});
+const big=v=>{v=Number(v||0);return v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'k':String(v)};
+function toast(t='Saved'){const e=$('#toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,1400)}
+
+// ---------- tabs ----------
+$$('nav button[data-tab]').forEach(b=>b.onclick=()=>{
+  $$('nav button[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  $$('main section').forEach(s=>s.classList.toggle('hide',s.id!==b.dataset.tab));
+  ({overview:loadOverview,apps:loadApps,pcs:loadPCs,tariff:()=>{loadSettings();loadUpdate()},tokens:loadTokens})[b.dataset.tab]();
+});
+
+// ---------- canvas helpers ----------
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,h=+c.getAttribute('height');
+  c.width=r.width*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,h]}
+function nice(m){if(m<=0)return 1;const p=10**Math.floor(Math.log10(m)),f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+function axes(x,w,h,pad,ymax,fmt,right){x.font='11px Segoe UI';x.fillStyle=cv('--ink-3');x.strokeStyle=cv('--grid');x.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=pad.t+(h-pad.t-pad.b)*(1-i/4);x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();
+    x.textAlign='right';x.fillText(fmt(ymax*i/4),pad.l-6,y+4);
+    if(right){x.textAlign='left';x.fillStyle=cv('--cost');x.fillText(right.fmt(right.max*i/4),w-pad.r+6,y+4);x.fillStyle=cv('--ink-3')}}}
+const tip=$('#tip');function showTip(e,html){tip.innerHTML=html;tip.style.display='block';
+  tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'}
+function hideTip(){tip.style.display='none'}
+
+function drawLive(){const c=$('#liveChart');const [x,w,h]=setup(c);const pad={l:46,r:12,t:8,b:22};
+  const d=LIVE;if(!d.length)return;const t0=d[0][0],t1=d[d.length-1][0]||t0+1;
+  const ymax=nice(Math.max(...d.map(p=>p[1]+p[2]+p[3]))*1.1);axes(x,w,h,pad,ymax,v=>Math.round(v)+' W');
+  const X=t=>pad.l+(w-pad.l-pad.r)*((t-t0)/Math.max(1,t1-t0)),Y=v=>pad.t+(h-pad.t-pad.b)*(1-v/ymax);
+  const layers=[[p=>p[3],cv('--base')],[p=>p[3]+p[2],cv('--cpu')],[p=>p[3]+p[2]+p[1],cv('--gpu')]];
+  for(let i=layers.length-1;i>=0;i--){const [f,col]=layers[i],lo=i?layers[i-1][0]:()=>0;
+    x.beginPath();d.forEach((p,j)=>j?x.lineTo(X(p[0]),Y(f(p))):x.moveTo(X(p[0]),Y(f(p))));
+    for(let j=d.length-1;j>=0;j--)x.lineTo(X(d[j][0]),Y(lo(d[j])));x.closePath();x.globalAlpha=.85;x.fillStyle=col;x.fill();x.globalAlpha=1}
+  x.textAlign='center';x.fillStyle=cv('--ink-3');
+  for(let i=0;i<=4;i++){const t=t0+(t1-t0)*i/4;x.fillText(new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),X(t),h-6)}
+  c.onmousemove=e=>{const r=c.getBoundingClientRect(),tx=t0+(e.clientX-r.left-pad.l)/(w-pad.l-pad.r)*(t1-t0);
+    let p=d.reduce((a,b)=>Math.abs(b[0]-tx)<Math.abs(a[0]-tx)?b:a);
+    showTip(e,`${new Date(p[0]*1000).toLocaleTimeString()}<br><b>${Math.round(p[1]+p[2]+p[3])} W</b> · GPU ${p[1]} · CPU ${p[2]} · base ${p[3]}`)};
+  c.onmouseleave=hideTip}
+
+function drawBars(c,rows,keys,colors,costKey,labelFmt,yFmt,costFmt){const [x,w,h]=setup(c);const pad={l:52,r:costKey?56:12,t:8,b:22};
+  if(!rows.length){x.fillStyle=cv('--ink-2');x.fillText('No data yet – it builds up as Kilowatcher runs.',pad.l,40);return}
+  const tot=r=>keys.reduce((a,k)=>a+(r[k]||0),0);const ymax=nice(Math.max(...rows.map(tot))*1.1||1);
+  const cmax=costKey?nice(Math.max(...rows.map(r=>r[costKey]))*1.1||1):0;
+  axes(x,w,h,pad,ymax,yFmt,costKey?{max:cmax,fmt:costFmt}:null);
+  const bw=(w-pad.l-pad.r)/rows.length,Y=v=>pad.t+(h-pad.t-pad.b)*(1-v/ymax);
+  rows.forEach((r,i)=>{let acc=0;keys.forEach((k,j)=>{const v=r[k]||0;x.fillStyle=colors[j];
+    x.fillRect(pad.l+i*bw+bw*.15,Y(acc+v),bw*.7,Y(acc)-Y(acc+v));acc+=v})});
+  if(costKey){x.strokeStyle=cv('--cost');x.lineWidth=2;x.beginPath();rows.forEach((r,i)=>{const px=pad.l+i*bw+bw/2,py=pad.t+(h-pad.t-pad.b)*(1-r[costKey]/cmax);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()}
+  x.fillStyle=cv('--ink-3');x.textAlign='center';const step=Math.ceil(rows.length/8);
+  rows.forEach((r,i)=>{if(i%step===0)x.fillText(labelFmt(r),pad.l+i*bw+bw/2,h-6)});
+  c.onmousemove=e=>{const rr=c.getBoundingClientRect(),i=Math.floor((e.clientX-rr.left-pad.l)/bw);const r=rows[i];if(!r)return hideTip();
+    showTip(e,`<b>${labelFmt(r,true)}</b><br>`+keys.map(k=>`${k}: ${yFmt(r[k])}`).join('<br>')+(costKey?`<br>cost: ${costFmt(r[costKey])}`:''))};
+  c.onmouseleave=hideTip}
+
+// ---------- overview ----------
+async function loadOverview(){
+  OV=await api('/api/overview');SYM=OV.symbol||SYM;const n=OV.now||{};
+  $('#tariffAsk').classList.toggle('hide',!!(S&&S.tariff_confirmed));$('#tariffAskName').textContent=OV.tariff_name||'';
+  $('#tariffLine').textContent=`Tariff: ${OV.tariff_name||'—'} · average ${OV.month.avg_rate!=null?money(OV.month.avg_rate)+'/kWh':'—'} this month`;
+  $('#todayCost').textContent=money(OV.today.cost);$('#todayKwh').textContent=num(OV.today.kwh,3)+' kWh';
+  $('#monthCost').textContent=money(OV.month.cost);$('#monthKwh').textContent=num(OV.month.kwh,2)+' kWh';
+  $('#projCost').textContent=money(OV.projection.cost);$('#projKwh').textContent=`${num(OV.projection.kwh,1)} kWh · uptime ${OV.projection.uptime_pct}%`;
+  drawBars($('#dailyChart'),OV.daily.slice(-30),['gpu','cpu','base'],[cv('--gpu'),cv('--cpu'),cv('--base')],'cost',
+    (r,l)=>l?r.day:r.day.slice(5),v=>num(v,2)+' kWh',v=>money(v));
+  $('#monthTable tbody').innerHTML=OV.monthly.slice().reverse().map(m=>`<tr><td>${m.month}</td><td class="n">${num(m.kwh,2)}</td><td class="n">${money(m.cost)}</td></tr>`).join('')||'<tr><td colspan=3>—</td></tr>';
+}
+async function loadLive(){
+  const r=await api('/api/live');LIVE=r.series;const n=r.now||{};
+  if(n.total_w!=null){$('#nowW').textContent=Math.round(n.total_w)+' W';
+    $('#nowSplit').textContent=`GPU ${Math.round(n.gpu_w)} · CPU ${Math.round(n.cpu_w)} · base ${Math.round(n.base_w)} W`;
+    $('#navLive').textContent=Math.round(n.total_w)+' W now';
+    $('#liveSrc').textContent=`GPU board ${n.gpu_dc_w??'n/a'} W (nvidia-smi) · CPU package ${n.cpu_dc_w} W (${n.cpu_source})`;
+    const mx=Math.max(...(n.apps||[]).map(a=>a[1]),1);
+    $('#nowApps tbody').innerHTML=(n.apps||[]).slice(0,10).map(a=>`<tr><td>${esc(a[0])}</td><td style="width:40%"><div class="bar"><span style="width:${100*a[1]/mx}%;background:var(--gpu)"></span></div></td><td class="n">${num(a[1],1)} W</td></tr>`).join('')}
+  if(!$('#overview').classList.contains('hide'))drawLive();
+}
+
+// ---------- apps ----------
+let PERIOD='today';
+$$('#appPeriod button').forEach(b=>b.onclick=()=>{PERIOD=b.dataset.p;$$('#appPeriod button').forEach(x=>x.classList.toggle('on',x===b));loadApps()});
+async function loadApps(){const r=await api('/api/apps?period='+PERIOD);SYM=r.symbol||SYM;
+  $('#appRate').textContent=`${r.from}${r.to!==r.from?' → '+r.to:''} · priced at ${money(r.rate)}/kWh (this month's average)`;
+  const mx=Math.max(...r.rows.map(x=>x.kwh),1e-9);
+  $('#appTable tbody').innerHTML=r.rows.map(x=>`<tr><td>${esc(x.app)}</td><td class="n">${num(x.gpu_kwh,3)}</td><td class="n">${num(x.cpu_kwh,3)}</td><td class="n">${num(x.base_kwh,3)}</td><td class="n"><b>${num(x.kwh,3)}</b></td>
+   <td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><span style="width:${100*x.kwh/mx}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div><span class="pill">${x.share_pct}%</span></div></td><td class="n">${money(x.cost)}</td></tr>`).join('')||'<tr><td colspan=7>No data yet.</td></tr>'}
+
+// ---------- settings ----------
+function slabRow(s){return `<tr><td><input type="number" step="any" value="${s[0]??''}" placeholder="no limit"></td><td><input type="number" step="any" value="${s[1]}"></td><td><button class="btn ghost sm" onclick="this.closest('tr').remove()">✕</button></td></tr>`}
+function priceRow(k,v){return `<tr><td><input value="${esc(k)}"></td><td><input type="number" step="any" value="${v[0]}"></td><td><input type="number" step="any" value="${v[1]}"></td><td><button class="btn ghost sm" onclick="this.closest('tr').remove()">✕</button></td></tr>`}
+function fillForm(){const t=S.tariff;
+  ['name','currency','symbol','fixed_monthly','per_kwh_extra','duty_pct','tax_pct'].forEach(k=>$('#t_'+k).value=t[k]??'');
+  $('#t_telescopic').checked=!!t.telescopic;$('#t_note').textContent=t.note||'';
+  $('#slabTable tbody').innerHTML=t.slabs.map(slabRow).join('');
+  $$('[id^=s_]').forEach(e=>{const k=e.id.slice(2);if(e.type==='checkbox')e.checked=!!S[k];else e.value=S[k]??''});
+  $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('')}
+async function loadSettings(){const r=await api('/api/settings');S=r.settings;$('#ver').textContent=r.version;$('#dataDir').textContent=r.data_dir;
+  $('#presetSel').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');fillForm()}
+function collect(){const t={...S.tariff};
+  ['name','currency','symbol'].forEach(k=>t[k]=$('#t_'+k).value);
+  ['fixed_monthly','per_kwh_extra','duty_pct','tax_pct'].forEach(k=>t[k]=parseFloat($('#t_'+k).value)||0);
+  t.telescopic=$('#t_telescopic').checked;
+  t.slabs=$$('#slabTable tbody tr').map(tr=>{const i=tr.querySelectorAll('input');return [i[0].value===''?null:parseFloat(i[0].value),parseFloat(i[1].value)||0]})
+    .sort((a,b)=>(a[0]??1e18)-(b[0]??1e18));
+  const o={tariff:t};$$('[id^=s_]').forEach(e=>{const k=e.id.slice(2);o[k]=e.type==='checkbox'?e.checked:e.type==='number'?parseFloat(e.value)||0:e.value});
+  const mp={};$$('#priceTable tbody tr').forEach(tr=>{const i=tr.querySelectorAll('input');if(i[0].value.trim())mp[i[0].value.trim()]=[parseFloat(i[1].value)||0,parseFloat(i[2].value)||0]});
+  o.model_prices=mp;return o}
+async function save(){const r=await api('/api/settings',{...collect(),tariff_confirmed:true});S=r.settings;fillForm();toast();loadOverview()}
+$('#saveTariff').onclick=save;$('#savePrices').onclick=async()=>{await save();loadTokens()};
+$('#addSlab').onclick=()=>$('#slabTable tbody').insertAdjacentHTML('beforeend',slabRow([null,0]));
+$('#addPrice').onclick=()=>$('#priceTable tbody').insertAdjacentHTML('beforeend',priceRow('claude-',[0,0]));
+$('#applyPreset').onclick=async()=>{await api('/api/tariff/preset',{key:$('#presetSel').value});const r=await api('/api/settings',{tariff_confirmed:true});S=r.settings;fillForm();toast('Preset loaded');loadOverview()};
+
+// ---------- tokens ----------
+async function loadTokens(){if(!S)await loadSettings();const r=await api('/api/tokens');const fx=r.usd_to_local,ls=v=>'≈ '+money(v*fx);
+  $('#tkToday').textContent=usd(r.claude_today_usd);$('#tkTodayL').textContent=ls(r.claude_today_usd);
+  $('#tkMonth').textContent=usd(r.claude_month_usd);$('#tkMonthL').textContent=ls(r.claude_month_usd);
+  $('#tkManual').textContent=usd(r.manual_month_usd);$('#tkSub').textContent=usd(r.subscription_usd);
+  $('#tkSubS').textContent=r.subscription_usd>0?`API-equivalent is ${(r.claude_month_usd/r.subscription_usd).toFixed(1)}× your subscription`:'set it below';
+  const sc=r.scan||{};$('#tkScan').textContent=sc.ts?`scanned ${new Date(sc.ts*1000).toLocaleTimeString()} · ${sc.files} files`+(sc.error?' · '+sc.error:''):'first scan pending…';
+  drawBars($('#tokChart'),r.daily.slice(-45),['cost_usd'],[cv('--tok')],null,(x,l)=>l?x.day:x.day.slice(5),v=>'$'+num(v,2),null);
+  $('#tkModels tbody').innerHTML=r.by_model.map(m=>`<tr><td>${esc(m.model)}${m.priced_as?'':' <span class="pill" title="No price set for this model">unpriced</span>'}</td><td class="n">${big(m.input)}</td><td class="n">${big(m.output)}</td><td class="n">${big(m.cache_write+m.cache_write_1h)}</td><td class="n">${big(m.cache_read)}</td><td class="n"><b>${usd(m.cost_usd)}</b></td></tr>`).join('')||'<tr><td colspan=6>No usage this month.</td></tr>';
+  $('#tkProjects tbody').innerHTML=r.by_project.map(p=>`<tr><td title="${esc(p.project)}">${esc(p.project.length>42?'…'+p.project.slice(-40):p.project)}</td><td class="n">${num(p.msgs,0)}</td><td class="n">${big(p.tokens)}</td><td class="n"><b>${usd(p.cost_usd)}</b></td></tr>`).join('')||'<tr><td colspan=4>—</td></tr>';
+  $('#tkManualT tbody').innerHTML=r.manual.map(m=>`<tr><td>${m.day}</td><td>${esc(m.agent)}</td><td>${esc(m.note)}</td><td class="n">${usd(m.cost_usd)}</td><td><button class="btn ghost sm" data-del="${m.id}">✕</button></td></tr>`).join('');
+  $$('[data-del]').forEach(b=>b.onclick=async()=>{await api('/api/manual/delete',{id:+b.dataset.del});loadTokens()})}
+$('#tkRescan').onclick=async()=>{await api('/api/tokens/scan',{});toast('Scanning…');setTimeout(loadTokens,2500)};
+$('#m_day').value=new Date().toISOString().slice(0,10);
+$('#m_add').onclick=async()=>{await api('/api/manual',{day:$('#m_day').value,agent:$('#m_agent').value,note:$('#m_note').value,cost_usd:parseFloat($('#m_cost').value)||0});
+  $('#m_agent').value=$('#m_note').value=$('#m_cost').value='';loadTokens()};
+
+
+// ---------- PCs on LAN ----------
+const PCCOL=()=>[cv('--s1'),cv('--s2'),cv('--s3'),cv('--s4'),cv('--accent'),cv('--crit'),cv('--good')];
+async function loadPCs(){const r=await api('/api/pcs');const c=r.combined,sym=c.symbol||SYM;
+  $('#pcNow').textContent=Math.round(c.now_w)+' W';$('#pcOnline').textContent=`${c.online} of ${c.total} PCs online`;
+  $('#pcToday').textContent=num(c.today_kwh,2);$('#pcMonth').textContent=money(c.month_cost,sym);$('#pcMonthK').textContent=num(c.month_kwh,2)+' kWh';
+  $('#pcProj').textContent=money(c.proj_cost,sym);$('#pcProjK').textContent=num(c.proj_kwh,1)+' kWh';if(c.other_currency.length)$('#pcMonthK').textContent+=' · plus '+c.other_currency.map(o=>`${esc(o.name)} ${money(o.month_cost,o.symbol||'')}`).join(', ');
+  $('#pcTable tbody').innerHTML=r.pcs.map(p=>{const d=p.data;const st=p.ok?'<span class="live-dot"></span> online':`<span class="pill">offline</span> <small style="color:var(--ink-3)">${esc(p.error||'')}</small>`;
+    const via=p.via==='cloud'?'<span class="via cloud">Google</span>':p.via==='lan'?'<span class="via">LAN</span>':'';const ago=p.via==='cloud'&&p.seen?`<br><small style="color:var(--ink-3)">updated ${agoTxt(p.seen)}</small>`:'';return `<tr><td><b>${esc(p.name)}</b>${via}${ago}${p.host?`<br><small style="color:var(--ink-3)">${esc(p.host)}:${p.port}</small>`:''}${d&&d.gpu?`<br><small style="color:var(--ink-3)">${esc(d.gpu)}</small>`:''}</td><td>${st}</td>
+    <td class="n">${d?Math.round(d.now.total_w||0)+' W':'—'}</td><td class="n">${d?num(d.today.kwh,3):'—'}</td><td class="n">${d?num(d.month.kwh,2):'—'}</td>
+    <td class="n">${d?money(d.month.cost,d.symbol||''):'—'}</td><td>${d&&d.top_apps[0]?esc(d.top_apps[0].app):'—'}</td>
+    <td>${p.local?'':`<button class="btn ghost sm" data-drop="${esc(p.host)}|${p.port}">Remove</button>`}</td></tr>`}).join('');
+  $$('[data-drop]').forEach(b=>b.onclick=async()=>{const [h,pt]=b.dataset.drop.split('|');await api('/api/pcs/remove',{host:h,port:+pt});loadPCs()});
+  const days={};(OV?OV.daily:[]).slice(-30).forEach(d=>{(days[d.day]=days[d.day]||{})['This PC']=d.kwh});
+  r.history.forEach(h=>{(days[h.day]=days[h.day]||{})[h.pc]=h.kwh});
+  const names=['This PC',...new Set(r.history.map(h=>h.pc))];const rows=Object.keys(days).sort().map(d=>({day:d,...days[d]}));
+  const cols=PCCOL();$('#pcLegend').innerHTML=names.map((n,i)=>`<span><i style="background:${cols[i%cols.length]}"></i>${esc(n)}</span>`).join('');
+  drawBars($('#pcChart'),rows,names,names.map((_,i)=>cols[i%cols.length]),null,(x,l)=>l?x.day:x.day.slice(5),v=>num(v,2)+' kWh',null);
+  loadShare();loadCloud()}
+async function loadShare(){const s=await api('/api/lan');$('#sh_on').checked=s.enabled;$('#sh_name').value=s.name;$('#sh_port').value=s.port;
+  $('#sh_info').innerHTML=s.enabled?(s.listening?`<b>Sharing is on.</b> On your main PC add:<br>IP <code>${s.ips.join('</code> or <code>')||'?'}</code> · port <code>${s.port}</code> · token <code>${esc(s.token)}</code><br>If the other PC can't connect, allow Kilowatcher through Windows Firewall on <b>private</b> networks.`:`<span style="color:var(--crit)">${esc(s.error||'Not listening')}</span>`)
+    :'Sharing is off. Nothing on this PC is reachable from the network.'}
+$('#sh_save').onclick=async()=>{await api('/api/settings',{lan_share_enabled:$('#sh_on').checked,pc_name:$('#sh_name').value.trim()||'PC',lan_port:parseInt($('#sh_port').value)||8788});toast();setTimeout(loadShare,400)};
+$('#sh_regen').onclick=async()=>{if(!confirm('Make a new pairing token? PCs using the old one will need the new token.'))return;await api('/api/lan/token',{});loadShare()};
+function paMsg(t,bad){const e=$('#pa_msg');e.textContent=t;e.classList.remove('hide');e.style.color=bad?'var(--crit)':'var(--good-ink)'}
+$('#pa_add').onclick=async()=>{paMsg('Connecting…');const r=await api('/api/pcs/add',{host:$('#pa_host').value.trim(),port:parseInt($('#pa_port').value)||8788,token:$('#pa_token').value.trim(),name:$('#pa_name').value.trim()});
+  if(r.error)return paMsg(r.error,true);paMsg('Added '+r.name);$('#pa_token').value=$('#pa_name').value='';loadPCs()};
+$('#pa_scan').onclick=async()=>{paMsg('Scanning…');const r=await api('/api/lan/discover',{port:parseInt($('#pa_port').value)||8788});
+  paMsg(r.found.length?`Found ${r.found.length}`:'No sharing PCs found',!r.found.length);
+  $('#scanTable tbody').innerHTML=r.found.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.host)}:${f.port}</td><td><button class="btn ghost sm" data-use="${esc(f.host)}|${f.port}|${esc(f.name)}">Use</button></td></tr>`).join('');
+  $$('[data-use]').forEach(b=>b.onclick=()=>{const [h,p,n]=b.dataset.use.split('|');$('#pa_host').value=h;$('#pa_port').value=p;$('#pa_name').value=n;$('#pa_token').focus();paMsg('Now enter the token shown on '+n)})};
+
+
+function agoTxt(ts){const m=Math.round((Date.now()/1000-ts)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
+let CLPOLL=null;
+async function loadCloud(){const c=await api('/api/cloud');
+  const show=(id,on)=>$(id).classList.toggle('hide',!on);
+  show('#cl_na',!c.available);show('#cl_out',c.available&&!c.signed_in&&c.login_state!=='waiting');
+  show('#cl_wait',c.login_state==='waiting');show('#cl_in',c.signed_in);
+  $('#cl_err').textContent=c.login_error||c.error||'';show('#cl_err',!!(c.login_error||(c.signed_in&&c.error)));
+  $('#privacyLine').textContent=c.signed_in&&c.enabled?'Synced to your own Google Drive':'All data stays on this PC';
+  if(c.signed_in){$('#cl_email').textContent=c.email||'your Google account';
+    $('#cl_stat').textContent=c.last_sync?`synced ${agoTxt(c.last_sync)} · ${c.pcs} other PC${c.pcs===1?'':'s'}`:'first sync in a moment…'}
+  clearTimeout(CLPOLL);if(c.login_state==='waiting'||(c.signed_in&&!c.last_sync))CLPOLL=setTimeout(()=>{loadCloud();if(c.signed_in)loadPCs()},2500)}
+$('#cl_login').onclick=async()=>{await api('/api/cloud/login',{});loadCloud()};
+$('#cl_sync').onclick=async()=>{await api('/api/cloud/sync',{});toast('Syncing…');setTimeout(loadPCs,3000)};
+$('#cl_logout').onclick=()=>$('#cl_bye').classList.remove('hide');
+$('#cl_bye_cancel').onclick=()=>$('#cl_bye').classList.add('hide');
+async function byeGoogle(del){$('#cl_bye').classList.add('hide');await api('/api/cloud/logout',{delete_this_pc:del});loadPCs()}
+$('#cl_bye_keep').onclick=()=>byeGoogle(false);$('#cl_bye_del').onclick=()=>byeGoogle(true);
+
+$('#tariffYes').onclick=async()=>{const r=await api('/api/settings',{tariff_confirmed:true});S=r.settings;$('#tariffAsk').classList.add('hide')};
+$('#tariffChange').onclick=()=>document.querySelector('[data-tab=tariff]').click();
+
+// ---------- updates ----------
+const UPTXT={idle:'not checked yet',checking:'checking…',uptodate:'up to date',downloading:'downloading…',ready:'update ready',installing:'installing…',error:'check failed',off:'off'};
+async function loadUpdate(){const u=await api('/api/update');
+  $('#upCur').textContent=u.current;
+  let st=u.unavailable?u.unavailable:(UPTXT[u.state]||u.state);
+  if(u.state==='uptodate'&&u.last_check)st+=` · checked ${agoTxt(u.last_check)}`;
+  if(u.state==='ready')st=`version ${u.latest} ready`;
+  if(u.state==='error')st+=': '+(u.error||'');
+  $('#upState').textContent=st;$('#upCheck').classList.toggle('hide',!!u.unavailable);
+  $('#upInstall').classList.toggle('hide',u.state!=='ready');
+  $('#updBanner').classList.toggle('hide',u.state!=='ready');$('#updBannerV').textContent=u.latest||'';
+  if(u.notes&&u.state==='ready')$('#upNote').textContent='What\'s new: '+u.notes;
+  if(['checking','downloading','installing'].includes(u.state))setTimeout(loadUpdate,1500)}
+$('#upCheck').onclick=async()=>{await api('/api/update/check',{});setTimeout(loadUpdate,400)};
+const doInstall=async()=>{await api('/api/update/install',{});toast('Restarting to update…')};
+$('#upInstall').onclick=doInstall;$('#updNow').onclick=doInstall;
+
+// ---------- start ----------
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawLive();if(OV)loadOverview()});
+addEventListener('resize',()=>{drawLive();if(OV)loadOverview()});
+loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate()});
+setInterval(loadUpdate,10*60*1000);
+setInterval(loadLive,5000);setInterval(()=>{if(!$('#overview').classList.contains('hide'))loadOverview()},60000);
+setInterval(()=>{if(!$('#pcs').classList.contains('hide'))loadPCs()},10000);
+</script>
+</body>
+</html>

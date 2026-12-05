@@ -1,0 +1,135 @@
+"""Paths and user settings for Kilowatcher."""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import sys
+import threading
+from pathlib import Path
+
+APP_NAME = "Kilowatcher"
+HOST = "127.0.0.1"
+PORT = int(os.environ.get("KILOWATCHER_PORT", "8787"))  # local UI (127.0.0.1 only)
+
+
+def app_dir() -> Path:
+    """Folder holding the exe (frozen) or the project root (from source)."""
+    if getattr(sys, "frozen", False):
+        exe = Path(sys.executable).resolve().parent
+        # dist\Kilowatcher.exe -> keep data in the project folder next to dist
+        return exe.parent if exe.name.lower() == "dist" else exe
+    return Path(__file__).resolve().parent.parent
+
+
+def resource_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS")) / "kilowatcher"
+    return Path(__file__).resolve().parent
+
+
+DATA_DIR = Path(os.environ.get("KILOWATCHER_DATA", app_dir() / "data"))
+DB_PATH = DATA_DIR / "kilowatcher.db"
+SETTINGS_PATH = DATA_DIR / "settings.json"
+LOG_PATH = DATA_DIR / "kilowatcher.log"
+
+DEFAULTS: dict = {
+    "sample_interval_s": 5,
+    "baseline_w": 75.0,          # motherboard, RAM, disks, fans, monitor (wall watts)
+    "psu_efficiency_pct": 90.0,  # GPU+CPU DC watts / efficiency = wall watts
+    "cpu_tdp_w": 125.0,          # used only if RAPL counters are unavailable
+    "cpu_idle_w": 15.0,
+    "tariff_preset": "IN-MH-MSEDCL",
+    "tariff": None,              # filled from preset on first run
+    "tariff_confirmed": False,   # user said "yes, that's mine" or picked one
+    "household_other_kwh": 0.0,  # rest of the home's monthly kWh (decides the slab you are in)
+    "include_fixed_in_pc_cost": False,
+    # --- LAN multi-PC monitoring ---
+    "pc_name": os.environ.get("COMPUTERNAME", "This PC"),
+    "lan_share_enabled": False,   # serve a read-only summary to other Kilowatchers on the LAN
+    "lan_port": 8788,             # TCP for the summary, UDP for discovery
+    "lan_bind_host": "0.0.0.0",
+    "lan_token": "",              # pairing token, generated when sharing is first enabled
+    "remotes": [],                # [{name, host, port, token}]
+    # --- Google account sync (PCs in different places) ---
+    "machine_id": "",             # random id for this install (not a hardware id)
+    "cloud_sync_enabled": True,   # only does anything after "Sign in with Google"
+    "google_client_id": "",       # forks only; the official build bundles oauth_client.json
+    "google_client_secret": "",
+    "auto_update": True,          # install signed updates automatically
+    # --- AI token calculator (beta) ---
+    "claude_projects_dir": str(Path.home() / ".claude" / "projects"),
+    "usd_to_local": 88.0,
+    "ai_subscription_usd_month": 0.0,
+    "cache_read_mult": 0.1,
+    "cache_write_mult": 1.25,
+    "cache_write_1h_mult": 2.0,
+    "model_prices": {  # USD per 1M tokens: [input, output]
+        "claude-fable-5-2": [8.0, 40.0],
+        "claude-opus-5-5": [4.0, 20.0],
+        "claude-opus-5": [5.0, 25.0],
+        "claude-opus-4-8": [5.0, 25.0],
+        "claude-opus-4-7": [5.0, 25.0],
+        "claude-opus-4-6": [5.0, 25.0],
+        "claude-sonnet-5-5": [2.0, 10.0],
+        "claude-sonnet-5": [2.0, 10.0],
+        "claude-sonnet-4-6": [3.0, 15.0],
+        "claude-haiku-5-5": [0.10, 0.50],
+        "claude-haiku-4-5": [1.0, 5.0],
+    },
+}
+
+REGION_PRESET = {"IN": "IN-MH-MSEDCL", "US": "US", "GB": "GB", "DE": "DE", "FR": "FR",
+                 "CA": "CA-ON", "AU": "AU", "JP": "JP", "AE": "AE", "SG": "SG", "CN": "CN",
+                 "BR": "BR"}
+
+
+def _preset_for_region() -> str:
+    """First run: guess a tariff preset from the Windows region (user confirms in the UI)."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(16)
+        geo = ctypes.windll.kernel32.GetUserDefaultGeoName(buf, 16)  # Windows 10+
+        code = buf.value.upper() if geo else ""
+    except Exception:
+        code = ""
+    return REGION_PRESET.get(code, "IN-MH-MSEDCL" if not code else "CUSTOM")
+
+
+_lock = threading.Lock()
+_settings: dict | None = None
+
+
+def load() -> dict:
+    global _settings
+    with _lock:
+        if _settings is None:
+            s = copy.deepcopy(DEFAULTS)
+            first_run = not SETTINGS_PATH.exists()
+            if first_run:
+                s["tariff_preset"] = _preset_for_region()
+            if SETTINGS_PATH.exists():
+                try:
+                    s.update(json.loads(SETTINGS_PATH.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
+            if not s.get("tariff"):
+                from . import tariffs
+                s["tariff"] = copy.deepcopy(tariffs.PRESETS[s["tariff_preset"]])
+            _settings = s
+        return copy.deepcopy(_settings)
+
+
+def save(new: dict) -> dict:
+    global _settings
+    cur = load()
+    for k, v in new.items():
+        if k in DEFAULTS:
+            cur[k] = v
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = SETTINGS_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cur, indent=2), encoding="utf-8")
+    os.replace(tmp, SETTINGS_PATH)
+    with _lock:
+        _settings = cur
+    return copy.deepcopy(cur)
