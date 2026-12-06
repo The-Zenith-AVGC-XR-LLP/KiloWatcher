@@ -97,7 +97,7 @@ def register(exe: Path) -> None:
             "InstallLocation": str(exe.parent),
             "UninstallString": f'"{exe}" --uninstall',
             "QuietUninstallString": f'"{exe}" --uninstall --quiet',
-            "URLInfoAbout": "https://github.com/Rajwardhan-Shinde1/KiloWatcher",
+            "URLInfoAbout": "https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher",
         }.items():
             winreg.SetValueEx(k, name, 0, winreg.REG_SZ, val)
         for name in ("NoModify", "NoRepair"):

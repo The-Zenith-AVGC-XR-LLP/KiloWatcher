@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rajwardhan-Shinde1/KiloWatcher?style=for-the-badge&color=6a4ce2&label=release"></a>
-  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Rajwardhan-Shinde1/KiloWatcher/total?style=for-the-badge&color=257de0"></a>
+  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/The-Zenith-AVGC-XR-LLP/KiloWatcher?style=for-the-badge&color=6a4ce2&label=release"></a>
+  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/The-Zenith-AVGC-XR-LLP/KiloWatcher/total?style=for-the-badge&color=257de0"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00b894?style=for-the-badge"></a>
 </p>
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe">
+  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/Kilowatcher.exe">
     <img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Kilowatcher.exe-f47230?style=for-the-badge">
   </a>
 </p>
@@ -59,7 +59,7 @@ the bill will be at month end, and **which app is responsible**.
 
 ## Get started in a minute
 
-1. **[Download `Kilowatcher.exe`](https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases/latest/download/Kilowatcher.exe)**. No admin rights, no Python, nothing else to install.
+1. **[Download `Kilowatcher.exe`](https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/Kilowatcher.exe)**. No admin rights, no Python, nothing else to install.
 2. Double-click it. If Windows SmartScreen appears, click **More info → Run anyway**
    (the app isn't code-signed yet).
 3. Answer three quick questions: a name for the PC, your electricity tariff and whether it
@@ -223,7 +223,7 @@ setup described in [docs/GOOGLE_SIGNIN_SETUP.md](docs/GOOGLE_SIGNIN_SETUP.md).
 
 Kilowatcher is free, with no ads and no tracking. If it helps you cut your bill:
 
-- ⭐ [Give it a star on GitHub](https://github.com/Rajwardhan-Shinde1/KiloWatcher), it helps other people find it
+- ⭐ [Give it a star on GitHub](https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher), it helps other people find it
 - ♥ [Donate with PayPal](https://paypal.me/raj1920)
 
 ## License

@@ -20,7 +20,7 @@ STATIC = {
     "/favicon.ico": ("logo.ico", "image/x-icon"),
 }
 
-LINKS = {"github": "https://github.com/Rajwardhan-Shinde1/KiloWatcher",
+LINKS = {"github": "https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher",
          "donate": "https://paypal.me/raj1920",
          "site": "https://kilowatcher.thezenithstudio.com/",
          "startup": "ms-settings:startupapps"}
