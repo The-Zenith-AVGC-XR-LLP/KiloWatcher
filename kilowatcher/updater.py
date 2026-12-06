@@ -144,6 +144,8 @@ class Updater:
     # ----------------------------------------------------------------- status
     def configured(self) -> str | None:
         """None if updates can work, else the reason they can't."""
+        if config.is_store():
+            return "Updates come from Microsoft Store."
         if not exe_path():
             return "Running from source: update with git instead."
         if not base_url():

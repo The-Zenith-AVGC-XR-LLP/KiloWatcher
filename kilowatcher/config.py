@@ -102,6 +102,24 @@ REGION_PRESET = {"IN": "IN-MH-MSEDCL", "US": "US", "GB": "GB", "DE": "DE", "FR":
                  "BR": "BR"}
 
 
+_store: bool | None = None
+
+
+def is_store() -> bool:
+    """True when running as the Microsoft Store (MSIX) package. The Store then installs,
+    updates and starts the app, so its own installer, updater and Startup shortcut stay off."""
+    global _store
+    if _store is None:
+        try:
+            import ctypes
+            n = ctypes.c_uint32(0)
+            # 15700 = APPMODEL_ERROR_NO_PACKAGE; 122 = buffer too small, i.e. packaged
+            _store = ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(n), None) == 122
+        except Exception:  # noqa: BLE001
+            _store = False
+    return _store
+
+
 def windows_country() -> str:
     """ISO country code of the Windows region setting ('' if unknown)."""
     try:

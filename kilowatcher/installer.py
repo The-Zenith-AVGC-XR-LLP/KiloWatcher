@@ -162,7 +162,7 @@ def launch(exe: Path, *args: str) -> None:
 def ensure_installed(hidden: bool) -> bool:
     """Run at start-up. Returns True if this process should exit (the installed copy runs)."""
     exe = current_exe()
-    if exe is None or is_portable(exe):
+    if exe is None or is_portable(exe) or config.is_store():
         return False
     if running_installed():
         try:  # keep the Settings -> Apps version and Start-menu entry current after updates

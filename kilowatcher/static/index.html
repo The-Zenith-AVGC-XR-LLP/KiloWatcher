@@ -452,6 +452,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <p class="lead">Kilowatcher needs to keep running to measure. It uses well under 1% of your CPU.</p>
     <label class="opt"><input type="checkbox" id="wlAuto" checked><div><b>Start with Windows</b><span>Opens in the tray when you sign in, so no hours go unmeasured.</span></div></label>
     <label class="opt"><input type="checkbox" id="wlUpd" checked><div><b>Install updates automatically</b><span>Only updates digitally signed by Zenith are installed.</span></div></label>
+    <div class="ok hide" id="wlStore">✓ Installed from Microsoft Store. It starts with Windows and updates through the Store; switch start-up on or off in <a href="#" data-open="startup">Windows Settings → Apps → Startup</a>.</div>
     <div class="ok hide" id="wlInst">✓ Installed for your Windows account – find it in the Start menu; remove it any time from Settings → Apps.</div>
    </div>
    <div class="step" data-s="3">
@@ -754,6 +755,7 @@ async function wlOpen(r){
   $('#wlHouse').value=S.household_other_kwh||'';
   $('#wlAuto').checked=r.portable?!!r.autostart:true;$('#wlUpd').checked=S.auto_update!==false;
   $('#wlInst').classList.toggle('hide',!r.installed);
+  $('#wlStore').classList.toggle('hide',!r.store);$('#wlAuto').closest('label').classList.toggle('hide',!!r.store);$('#wlUpd').closest('label').classList.toggle('hide',!!r.store);
   const c=await api('/api/cloud');$('#wlG').classList.toggle('hide',!c.available);
   wlGo(0);$('#wl').classList.remove('hide');setTimeout(()=>$('#wlName').focus(),50)}
 async function wlFinish(skip){

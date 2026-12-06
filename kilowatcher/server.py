@@ -22,7 +22,8 @@ STATIC = {
 
 LINKS = {"github": "https://github.com/Rajwardhan-Shinde1/KiloWatcher",
          "donate": "https://paypal.me/raj1920",
-         "site": "https://kilowatcher.thezenithstudio.com/"}
+         "site": "https://kilowatcher.thezenithstudio.com/",
+         "startup": "ms-settings:startupapps"}
 
 
 def make_handler(sampler, on_show=None, ctx=None):
@@ -90,7 +91,8 @@ def make_handler(sampler, on_show=None, ctx=None):
                                        "data_dir": str(config.DATA_DIR),
                                        "autostart": autostart.is_installed(),
                                        "installed": installer.running_installed(),
-                                       "portable": installer.is_portable()})
+                                       "portable": installer.is_portable(),
+                                       "store": config.is_store()})
                 if u.path == "/api/pcs":
                     return self._json(lan.pcs_overview(sampler, ctx["poller"], ctx.get("cloud")))
                 if u.path == "/api/cloud":
@@ -123,7 +125,11 @@ def make_handler(sampler, on_show=None, ctx=None):
                     if not url:
                         return self._json({"error": "unknown link"}, 400)
                     import webbrowser
-                    webbrowser.open(url)
+                    if url.startswith("ms-settings:"):
+                        import os
+                        os.startfile(url)  # noqa: S606 (fixed Windows Settings page)
+                    else:
+                        webbrowser.open(url)
                     return self._json({"ok": True})
                 if p == "/api/settings":
                     body.pop("lan_token", None)  # only changed via regenerate
@@ -213,6 +219,8 @@ def make_handler(sampler, on_show=None, ctx=None):
                     return self._json({"settings": config.save({
                         "tariff_preset": key, "tariff": copy.deepcopy(tariffs.PRESETS[key])})})
                 if p == "/api/autostart":
+                    if config.is_store():  # Windows manages the Store app's startup task
+                        return self._json({"autostart": None, "store": True})
                     if body.get("on"):
                         autostart.install()
                     else:

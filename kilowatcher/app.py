@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import logging
 import logging.handlers
 import sys
@@ -37,6 +38,9 @@ def start_tray(show, on_quit):
     img = Image.open(config.resource_dir() / "static" / "logo.png")
 
     def toggle_autostart(icon, item):
+        if config.is_store():  # the Store app's startup task is switched in Windows Settings
+            os.startfile("ms-settings:startupapps")  # noqa: S606
+            return
         if autostart.is_installed():
             autostart.uninstall()
         else:
@@ -44,8 +48,10 @@ def start_tray(show, on_quit):
 
     menu = pystray.Menu(
         pystray.MenuItem("Open Kilowatcher", lambda icon, item: show(), default=True),
-        pystray.MenuItem("Start at login", toggle_autostart,
-                         checked=lambda item: autostart.is_installed()),
+        pystray.MenuItem("Start at login…" if config.is_store() else "Start at login",
+                         toggle_autostart,
+                         checked=None if config.is_store() else
+                         (lambda item: autostart.is_installed())),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit", lambda icon, item: on_quit()),
     )

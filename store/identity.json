@@ -1,0 +1,6 @@
+{
+  "_comment": "Copy these three values from Partner Center > Kilowatcher > Product identity. They are public, not secrets.",
+  "name": "REPLACE.Kilowatcher",
+  "publisher": "CN=REPLACE-WITH-PUBLISHER-ID",
+  "publisher_display_name": "REPLACE with publisher display name"
+}
