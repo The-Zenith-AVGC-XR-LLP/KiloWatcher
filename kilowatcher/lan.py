@@ -313,7 +313,8 @@ def pcs_overview(sampler, poller: RemotePoller, cloud=None) -> dict:
             if mid in lan_ids:
                 continue  # already shown live over the LAN
             age = time.time() - float(d.get("updated") or 0)
-            rows.append({"key": "cloud:" + mid, "name": d.get("name") or mid[:8], "via": "cloud",
+            rows.append({"key": "cloud:" + mid, "mid": mid, "name": d.get("name") or mid[:8],
+                         "via": "cloud",
                          "ok": age < 900, "seen": d.get("updated"),
                          "error": None if age < 45 * 60 else "not synced recently",
                          "data": d})

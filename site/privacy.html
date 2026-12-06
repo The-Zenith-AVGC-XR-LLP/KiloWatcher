@@ -20,7 +20,7 @@ p,li{color:var(--ink-2)}b{color:var(--ink)}a{color:var(--accent)}
 <body><main>
 <a class="top" href="./"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
 <h1>Privacy policy</h1>
-<p class="date">Last updated: 6 December 2026</p>
+<p class="date">Last updated: 6 December 2026 (PC ID wording)</p>
 <p>Kilowatcher is a free, open-source Windows app made by <b>The Zenith AVGC-XR LLP</b> ("Zenith", "we"). It measures your PC's electricity use, cost and CO₂ on your own PC. This policy explains what data it handles. In short: <b>we collect nothing. There is no tracking, no analytics and no Kilowatcher server.</b></p>
 
 <h2>Data that stays on your PC</h2>
@@ -47,7 +47,7 @@ p,li{color:var(--ink-2)}b{color:var(--ink)}a{color:var(--accent)}
 <li><b>Your email address</b> (scopes <code>openid</code>, <code>email</code>), only to show which account is signed in, on your PC.</li>
 <li><b>Its own hidden app folder in your Google Drive</b> (scope <code>drive.appdata</code>). Kilowatcher <b>cannot see any of your other Drive files</b>.</li>
 </ul>
-<p>Each signed-in PC saves one small summary file in that hidden folder: the PC name, a random ID for that install, current watts, today's, this month's and projected kWh and cost, the tariff name and currency, the last 60 days of daily kWh and cost, and its top 5 apps by energy. Your other PCs read those files to show one combined view. <b>The data goes only to your own Google Drive, never to Zenith.</b> AI-token data and settings are never uploaded.</p>
+<p>Each signed-in PC saves one small summary file in that hidden folder: the PC name, an ID for that PC (a one-way scrambled form of Windows' own installation ID, so reinstalling Kilowatcher doesn't create a second PC; it can't be turned back into the original and isn't a hardware ID), current watts, today's, this month's and projected kWh and cost, the tariff name and currency, the last 60 days of daily kWh and cost, and its top 5 apps by energy. Your other PCs read those files to show one combined view. <b>The data goes only to your own Google Drive, never to Zenith.</b> AI-token data and settings are never uploaded.</p>
 <p>The sign-in key is stored on your PC, encrypted with Windows so only your Windows account can read it. <b>Sign out</b> in the app removes it and revokes access. To delete the saved summaries, open Google Drive → Settings → Manage apps → Kilowatcher → <i>Delete hidden app data</i>. You can also remove access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
 <p>Kilowatcher's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 

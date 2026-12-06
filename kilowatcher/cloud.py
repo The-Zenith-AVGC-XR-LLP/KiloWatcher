@@ -63,10 +63,33 @@ def client() -> tuple[str, str] | None:
     return None
 
 
+def _windows_install_id() -> str:
+    """Windows' MachineGuid: set when Windows is installed, unchanged by reinstalling apps."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", 0,
+                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            return str(winreg.QueryValueEx(k, "MachineGuid")[0]).strip().lower()
+    except OSError:
+        return ""
+
+
+def stable_id() -> str:
+    """Same id for this PC every time Kilowatcher is (re)installed, so a reinstall doesn't
+    appear as a second PC. Only a one-way hash of Windows' install id is used; the id itself
+    never leaves the PC. '' if Windows doesn't provide one."""
+    guid = _windows_install_id()
+    return hashlib.sha256(b"kilowatcher-pc-v1:" + guid.encode()).hexdigest()[:32] if guid else ""
+
+
 def machine_id() -> str:
     s = config.load()
-    if not s.get("machine_id"):
-        s = config.save({"machine_id": uuid.uuid4().hex})
+    want = stable_id() or s.get("machine_id") or uuid.uuid4().hex
+    if s.get("machine_id") != want:
+        old = s.get("machine_id")
+        # the old random id's Drive file is removed at the next sync (see Sync.sync_once)
+        retired = list(s.get("retired_machine_ids") or []) + ([old] if old else [])
+        s = config.save({"machine_id": want, "retired_machine_ids": retired[-10:]})
     return s["machine_id"]
 
 
@@ -354,6 +377,13 @@ class CloudSync:
         self._my_file_id = mine[0]["id"] if mine else None
         self._my_file_id = self.drive.upload(f"{FILE_PREFIX}{mid}.json",
                                              my_payload(self.sampler), self._my_file_id)
+        retired = {f"{FILE_PREFIX}{r}.json" for r in config.load().get("retired_machine_ids") or []}
+        if retired:  # this PC's own files from before it had a stable id
+            for f in files:
+                if f["name"] in retired:
+                    self.drive.delete(f["id"])
+            files = [f for f in files if f["name"] not in retired]
+            config.save({"retired_machine_ids": []})
         seen = {}
         for f in files:
             if not f["name"].startswith(FILE_PREFIX) or f["id"] == self._my_file_id:
@@ -395,6 +425,17 @@ class CloudSync:
 
     def poke(self):
         self._wake.set()
+
+    def forget(self, mid: str) -> bool:
+        """Take another PC's summary off Drive (e.g. an old copy of a reinstalled PC).
+        If that PC is still running and signed in, it simply appears again at its next sync."""
+        if not mid or mid == machine_id() or not all(c in "0123456789abcdef" for c in mid):
+            return False
+        for f in self.drive.list():
+            if f["name"] == f"{FILE_PREFIX}{mid}.json":
+                self.drive.delete(f["id"])
+        self.pcs.pop(mid, None)
+        return True
 
     def delete_mine(self) -> None:
         mid = machine_id()

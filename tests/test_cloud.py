@@ -190,3 +190,23 @@ def test_cancelled_sign_in(google, monkeypatch):
 
 def test_tests_use_isolated_data_dir():
     assert "kilowatcher-test-" in str(config.DATA_DIR)
+
+
+def test_machine_id_survives_reinstall(monkeypatch):
+    from kilowatcher import cloud, config
+    monkeypatch.setattr(cloud, "_windows_install_id", lambda: "1234-abcd")
+    config.save({"machine_id": "oldrandom", "retired_machine_ids": []})
+    mid = cloud.machine_id()
+    assert mid == cloud.stable_id() and len(mid) == 32 and "1234" not in mid
+    assert config.load()["retired_machine_ids"] == ["oldrandom"]  # its Drive file gets removed
+    config.save({"machine_id": "", "retired_machine_ids": []})      # "reinstall": settings gone
+    assert cloud.machine_id() == mid                                 # same PC, same id
+
+
+def test_forget_refuses_own_and_bad_ids(monkeypatch):
+    from kilowatcher import cloud
+    monkeypatch.setattr(cloud, "_windows_install_id", lambda: "1234-abcd")
+    s = cloud.CloudSync.__new__(cloud.CloudSync)
+    s.pcs = {}
+    assert not s.forget(cloud.machine_id())
+    assert not s.forget("../etc")

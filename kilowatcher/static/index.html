@@ -624,8 +624,10 @@ async function loadPCs(){const r=await api('/api/pcs');const c=r.combined,sym=c.
     const via=p.via==='cloud'?'<span class="via cloud">Google</span>':p.via==='lan'?'<span class="via">LAN</span>':'';const ago=p.via==='cloud'&&p.seen?`<br><small style="color:var(--ink-3)">updated ${agoTxt(p.seen)}</small>`:'';return `<tr><td><b>${esc(p.name)}</b>${via}${ago}${p.host?`<br><small style="color:var(--ink-3)">${esc(p.host)}:${p.port}</small>`:''}${d&&d.gpu?`<br><small style="color:var(--ink-3)">${esc(d.gpu)}</small>`:''}</td><td>${st}</td>
     <td class="n">${d?Math.round(d.now.total_w||0)+' W':'—'}</td><td class="n">${d?num(d.today.kwh,3):'—'}</td><td class="n">${d?num(d.month.kwh,2):'—'}</td>
     <td class="n">${d?money(d.month.cost,d.symbol||''):'—'}</td><td>${d&&d.top_apps[0]?esc(d.top_apps[0].app):'—'}</td>
-    <td>${p.local?'':`<button class="btn ghost sm" data-drop="${esc(p.host)}|${p.port}">Remove</button>`}</td></tr>`}).join('');
+    <td>${p.local||p.via==='this'?'':p.via==='cloud'?`<button class="btn ghost sm" data-forget="${esc(p.mid)}" data-name="${esc(p.name)}">Remove</button>`:`<button class="btn ghost sm" data-drop="${esc(p.host)}|${p.port}">Remove</button>`}</td></tr>`}).join('');
   $$('[data-drop]').forEach(b=>b.onclick=async()=>{const [h,pt]=b.dataset.drop.split('|');await api('/api/pcs/remove',{host:h,port:+pt});loadPCs()});
+  $$('[data-forget]').forEach(b=>b.onclick=async()=>{if(!confirm(`Remove "${b.dataset.name}" from your PCs?\n\nUse this for an old copy of a PC (for example after reinstalling). If that PC is still running and signed in, it will appear again.`))return;
+    await api('/api/cloud/forget',{machine_id:b.dataset.forget});loadPCs()});
   const days={};(OV?OV.daily:[]).slice(-30).forEach(d=>{(days[d.day]=days[d.day]||{})['This PC']=d.kwh});
   r.history.forEach(h=>{(days[h.day]=days[h.day]||{})[h.pc]=h.kwh});
   const names=['This PC',...new Set(r.history.map(h=>h.pc))];const rows=Object.keys(days).sort().map(d=>({day:d,...days[d]}));

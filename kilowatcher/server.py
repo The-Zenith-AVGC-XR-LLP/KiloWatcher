@@ -134,7 +134,8 @@ def make_handler(sampler, on_show=None, ctx=None):
                 if p == "/api/settings":
                     body.pop("lan_token", None)  # only changed via regenerate
                     body.pop("remotes", None)    # only changed via add/remove
-                    for k in ("machine_id", "google_client_id", "google_client_secret"):
+                    for k in ("machine_id", "retired_machine_ids", "google_client_id",
+                              "google_client_secret"):
                         body.pop(k, None)
                     out = config.save(body)
                     if "share" in ctx:
@@ -148,6 +149,9 @@ def make_handler(sampler, on_show=None, ctx=None):
                 if p == "/api/cloud/sync":
                     ctx["cloud"].poke()
                     return self._json({"ok": True})
+                if p == "/api/cloud/forget":
+                    ok = ctx["cloud"].forget(str(body.get("machine_id", "")))
+                    return self._json({"ok": ok})
                 if p == "/api/cloud/logout":
                     if body.get("delete_this_pc"):
                         try:

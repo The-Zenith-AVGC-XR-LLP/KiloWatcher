@@ -69,7 +69,8 @@ DEFAULTS: dict = {
     "lan_token": "",              # pairing token, generated when sharing is first enabled
     "remotes": [],                # [{name, host, port, token}]
     # --- Google account sync (PCs in different places) ---
-    "machine_id": "",             # random id for this install (not a hardware id)
+    "machine_id": "",             # hash of Windows' install id (same after reinstalling)
+    "retired_machine_ids": [],    # earlier ids of this PC; their Drive files get removed
     "cloud_sync_enabled": True,   # only does anything after "Sign in with Google"
     "google_client_id": "",       # forks only; the official build bundles oauth_client.json
     "google_client_secret": "",
