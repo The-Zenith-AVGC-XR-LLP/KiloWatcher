@@ -315,7 +315,8 @@ def pcs_overview(sampler, poller: RemotePoller, cloud=None) -> dict:
             age = time.time() - float(d.get("updated") or 0)
             rows.append({"key": "cloud:" + mid, "mid": mid, "name": d.get("name") or mid[:8],
                          "via": "cloud",
-                         "ok": age < 900, "seen": d.get("updated"),
+                         # it syncs every 5 min: two missed syncs and it's no longer "online"
+                         "ok": age < 11 * 60, "seen": d.get("updated"),
                          "error": None if age < 45 * 60 else "not synced recently",
                          "data": d})
 

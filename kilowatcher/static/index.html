@@ -88,6 +88,11 @@ input:focus,select:focus{outline:2px solid var(--s1);outline-offset:0}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;
   box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent);animation:pulse 2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--good) 0%,transparent)}}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent)}
+.sync-dot.bad{background:var(--crit);box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
+.spin{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#pcTable.busy tbody{opacity:.55;transition:opacity .2s}
 code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 .hide{display:none!important}
 .tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);box-shadow:var(--shadow),inset 0 0 0 1px var(--ring);
@@ -653,7 +658,7 @@ $('#pa_scan').onclick=async()=>{paMsg('Scanning…');const r=await api('/api/lan
 
 
 function agoTxt(ts){const m=Math.round((Date.now()/1000-ts)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
-let CLPOLL=null;
+let CLPOLL=null,CLSYNCING=false;
 async function loadCloud(){const c=await api('/api/cloud');
   const show=(id,on)=>$(id).classList.toggle('hide',!on);
   show('#cl_na',!c.available);show('#cl_out',c.available&&!c.signed_in&&c.login_state!=='waiting');
@@ -661,10 +666,18 @@ async function loadCloud(){const c=await api('/api/cloud');
   $('#cl_err').textContent=c.login_error||c.error||'';show('#cl_err',!!(c.login_error||(c.signed_in&&c.error)));
   $('#privacyLine').textContent=c.signed_in&&c.enabled?'Synced to your own Google Drive':'All data stays on this PC';
   if(c.signed_in){$('#cl_email').textContent=c.email||'your Google account';
-    $('#cl_stat').textContent=c.last_sync?`synced ${agoTxt(c.last_sync)} · ${c.pcs} other PC${c.pcs===1?'':'s'}`:'first sync in a moment…'}
-  clearTimeout(CLPOLL);if(c.login_state==='waiting'||(c.signed_in&&!c.last_sync))CLPOLL=setTimeout(()=>{loadCloud();if(c.signed_in)loadPCs()},2500)}
+    const others=`${c.pcs} other PC${c.pcs===1?'':'s'}`;
+    $('#cl_stat').innerHTML=c.syncing?`<span class="spin"></span> syncing…`
+      :c.error?`<span class="sync-dot bad"></span> sync failed${c.last_sync?' · last synced '+agoTxt(c.last_sync):''}`
+      :c.last_sync?`<span class="sync-dot"></span> synced ${agoTxt(c.last_sync)} · ${others}`:`<span class="spin"></span> first sync in a moment…`;
+    $('#cl_sync').disabled=!!c.syncing;$('#pcTable').classList.toggle('busy',!!c.syncing)}
+  const wasSyncing=CLSYNCING;CLSYNCING=!!(c.signed_in&&c.syncing);
+  clearTimeout(CLPOLL);
+  if(c.login_state==='waiting'||(c.signed_in&&!c.last_sync))CLPOLL=setTimeout(()=>{loadCloud();if(c.signed_in)loadPCs()},2500);
+  else if(CLSYNCING)CLPOLL=setTimeout(loadCloud,800);
+  else if(wasSyncing)loadPCs()}  // sync just finished: show the fresh list
 $('#cl_login').onclick=async()=>{await api('/api/cloud/login',{});loadCloud()};
-$('#cl_sync').onclick=async()=>{await api('/api/cloud/sync',{});toast('Syncing…');setTimeout(loadPCs,3000)};
+$('#cl_sync').onclick=async()=>{await api('/api/cloud/sync',{});loadCloud()};
 $('#cl_logout').onclick=()=>$('#cl_bye').classList.remove('hide');
 $('#cl_bye_cancel').onclick=()=>$('#cl_bye').classList.add('hide');
 async function byeGoogle(del){$('#cl_bye').classList.add('hide');await api('/api/cloud/logout',{delete_this_pc:del});loadPCs()}

@@ -380,6 +380,7 @@ class CloudSync:
         self.pcs: dict[str, dict] = {}     # machine_id -> payload (other PCs)
         self.last_sync: float | None = None
         self.error: str | None = None
+        self.syncing = False
         self._my_file_id: str | None = None
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -436,6 +437,7 @@ class CloudSync:
         self._stop.wait(15)
         while not self._stop.is_set():
             if self.enabled():
+                self.syncing = True
                 try:
                     self.sync_once()
                 except Exception as e:  # noqa: BLE001
@@ -445,10 +447,14 @@ class CloudSync:
                         msg = "offline – will retry"
                     self.error = msg
                     log.warning("cloud sync failed: %s", e)
+                finally:
+                    self.syncing = False
             self._wake.wait(SYNC_EVERY_S)
             self._wake.clear()
 
     def poke(self):
+        if self.enabled():
+            self.syncing = True  # show the spinner right away; the loop clears it
         self._wake.set()
 
     def forget(self, mid: str) -> bool:
@@ -476,6 +482,7 @@ class CloudSync:
             "login_state": self.account.login_state, "login_error": self.account.login_error,
             "enabled": bool(config.load().get("cloud_sync_enabled", True)),
             "last_sync": self.last_sync, "error": self.error, "pcs": len(self.pcs),
+            "syncing": self.syncing,
             "every_min": SYNC_EVERY_S // 60,
         }
 
