@@ -9,7 +9,7 @@ import time
 
 import psutil
 
-from . import config, db
+from . import config, db, icons
 from .sensors import GpuPower, PdhSensors, label_for
 
 log = logging.getLogger("kilowatcher.sampler")
@@ -56,7 +56,12 @@ class Sampler:
                       "vmmem", "vmmemwsl", "idle"}
             exe = name if name.lower().endswith(".exe") or name.lower() in kernel                 else name + ".exe"
             try:
-                lab = label_for(psutil.Process(pid), exe)
+                p = psutil.Process(pid)
+                lab = label_for(p, exe)
+                try:
+                    icons.remember(exe, p.exe())
+                except Exception:  # protected/system processes: no icon
+                    pass
             except Exception:
                 lab = exe
             if len(self._labels) > 5000:

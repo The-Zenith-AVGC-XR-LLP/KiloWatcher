@@ -29,9 +29,6 @@ document.documentElement.dataset.theme=(t==='dark'||(t==='system'&&matchMedia('(
   --good-ink:#53c556;--accent:#9887ef;--accent-2:#338ced;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
 }
-.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--ring)}
-.seg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:8px;color:var(--ink-2);font-weight:500}
-.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--page);color:var(--ink);
   font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden}
@@ -99,6 +96,15 @@ input:focus,select:focus{outline:2px solid var(--s1);outline-offset:0}
 .sync-dot.bad{background:var(--crit);box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
 .spin{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.appviz{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:22px;align-items:center;margin-top:12px}
+.appviz.bars{grid-template-columns:1fr}.appviz.bars .alegend{display:none}
+.alegend>div{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;box-shadow:0 1px 0 var(--ring)}
+.alegend i{width:10px;height:10px;border-radius:3px;flex:none}
+.alegend .v{margin-left:auto;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.alegend .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ico{width:20px;height:20px;border-radius:5px;flex:none;position:relative;display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:#fff;vertical-align:middle;overflow:hidden}
+.ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--surface)}
+.appname{display:flex;align-items:center;gap:8px}
 #pcTable.busy tbody{opacity:.55;transition:opacity .2s}
 code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 .hide{display:none!important}
@@ -244,6 +250,16 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   <div class="row">
     <div class="seg" id="appPeriod"><button data-p="today" class="on">Today</button><button data-p="7d">7 days</button><button data-p="month">This month</button></div>
     <span class="pill" id="appRate"></span>
+  </div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Where the energy went</h2>
+      <div class="row" style="gap:8px">
+        <div class="seg" id="appSplit"><button data-s="app" class="on">By app</button><button data-s="part">By part</button></div>
+        <div class="seg" id="appChartType"><button data-c="donut" class="on">◔ Donut</button><button data-c="pie">● Pie</button><button data-c="bars">☰ Bars</button></div>
+      </div>
+    </div>
+    <div class="appviz" id="appViz"><canvas id="appChart" height="260"></canvas><div id="appLegend" class="alegend"></div></div>
   </div>
   <div class="panel">
     <table id="appTable"><thead><tr><th>App</th><th class="n">GPU kWh</th><th class="n">CPU kWh</th><th class="n">Base kWh</th><th class="n">Total kWh</th><th style="width:18%">Share</th><th class="n">Cost</th><th class="n">CO₂</th></tr></thead><tbody></tbody></table>
@@ -520,7 +536,7 @@ function toast(t='Saved'){const e=$('#toast');e.textContent=t;e.style.opacity=1;
 $$('nav button[data-tab]').forEach(b=>b.onclick=()=>{
   $$('nav button[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
   $$('main section').forEach(s=>s.classList.toggle('hide',s.id!==b.dataset.tab));
-  ({overview:loadOverview,apps:loadApps,pcs:loadPCs,tariff:()=>{loadSettings();loadUpdate()},tokens:loadTokens})[b.dataset.tab]();
+  ({overview:loadOverview,apps:loadApps,pcs:loadPCs,tariff:loadSettings,settings:()=>{loadSettings();loadUpdate()},tokens:loadTokens})[b.dataset.tab]();
 });
 
 // ---------- canvas helpers ----------
@@ -593,17 +609,56 @@ async function loadLive(){
     $('#navLive').textContent=Math.round(n.total_w)+' W now';
     $('#liveSrc').textContent=`GPU board ${n.gpu_dc_w??'n/a'} W (nvidia-smi) · CPU package ${n.cpu_dc_w} W (${n.cpu_source})`;
     const mx=Math.max(...(n.apps||[]).map(a=>a[1]),1);
-    $('#nowApps tbody').innerHTML=(n.apps||[]).slice(0,10).map(a=>`<tr><td>${esc(a[0])}</td><td style="width:40%"><div class="bar"><span style="width:${100*a[1]/mx}%;background:var(--gpu)"></span></div></td><td class="n">${num(a[1],1)} W</td></tr>`).join('')}
+    $('#nowApps tbody').innerHTML=(n.apps||[]).slice(0,10).map(a=>`<tr><td><span class="appname">${appIcon(a[0])}${esc(a[0])}</span></td><td style="width:40%"><div class="bar"><span style="width:${100*a[1]/mx}%;background:var(--gpu)"></span></div></td><td class="n">${num(a[1],1)} W</td></tr>`).join('')}
   if(!$('#overview').classList.contains('hide'))drawLive();
 }
 
 // ---------- apps ----------
 let PERIOD='today';
 $$('#appPeriod button').forEach(b=>b.onclick=()=>{PERIOD=b.dataset.p;$$('#appPeriod button').forEach(x=>x.classList.toggle('on',x===b));loadApps()});
-async function loadApps(){const r=await api('/api/apps?period='+PERIOD);SYM=r.symbol||SYM;
+let APPS=null,ICON_RETRY=true;
+let SPLIT='app',CHART=(()=>{try{return localStorage.getItem('kw-appchart')||'donut'}catch(e){return 'donut'}})();
+const SPECIAL={'(base system)':['▣','--base'],'(CPU idle)':['◌','--cpu'],'(GPU idle)':['◌','--gpu']};
+function appHue(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return h}
+function appIcon(label){const sp=SPECIAL[label];if(sp)return `<span class="ico" style="background:${cv(sp[1])}">${sp[0]}</span>`;
+  const exe=label.split(' (')[0],ini=(exe.replace(/\.exe$/i,'')[0]||'?').toUpperCase();
+  return `<span class="ico" style="background:hsl(${appHue(exe.toLowerCase())} 55% 46%)">${esc(ini)}<img src="/icon/${encodeURIComponent(exe.toLowerCase())}.png" alt="" onerror="this.remove()"></span>`}
+function appSlices(){const r=APPS;if(!r||!r.rows.length)return [];
+  if(SPLIT==='part'){const s=k=>r.rows.reduce((a,x)=>a+(x[k]||0),0);
+    return [['GPU',s('gpu_kwh'),cv('--gpu')],['CPU',s('cpu_kwh'),cv('--cpu')],['Rest of system',s('base_kwh'),cv('--base')]].filter(x=>x[1]>0).map(([l,v,c])=>({label:l,v,col:c}))}
+  const pal=['--s1','--s2','--s3','--s4','--accent','--crit','--good'].map(cv),rows=r.rows.slice().sort((a,b)=>b.kwh-a.kwh);
+  const top=rows.slice(0,7).map((x,i)=>({label:x.app,v:x.kwh,col:pal[i],app:true}));const rest=rows.slice(7).reduce((a,x)=>a+x.kwh,0);
+  if(rest>0)top.push({label:`Other (${rows.length-7} apps)`,v:rest,col:cv('--ink-3')});return top}
+function drawApps(){const c=$('#appChart'),items=appSlices(),tot=items.reduce((a,x)=>a+x.v,0)||1e-9,rate=APPS?APPS.rate||0:0;
+  $('#appViz').classList.toggle('bars',CHART==='bars');
+  const info=x=>`<b>${esc(x.label)}</b><br>${num(x.v,3)} kWh · ${(100*x.v/tot).toFixed(1)}%<br>${money(x.v*rate)}`;
+  if(CHART==='bars'){c.dataset.h=Math.max(60,items.length*34+8);const [g,w,h]=setup(c);const lw=Math.min(240,w*.35),mx=Math.max(...items.map(x=>x.v),1e-9);
+    g.font='12.5px Segoe UI';g.textBaseline='middle';
+    items.forEach((x,i)=>{const y=4+i*34,bw=(w-lw-120)*x.v/mx;g.fillStyle=cv('--ink');let t=x.label;while(g.measureText(t).width>lw-12&&t.length>4)t=t.slice(0,-2);
+      g.textAlign='left';g.fillText(t===x.label?t:t+'…',0,y+13);g.fillStyle=x.col;g.beginPath();g.roundRect(lw,y+3,Math.max(2,bw),20,5);g.fill();
+      g.fillStyle=cv('--ink-2');g.fillText(`${num(x.v,3)} kWh · ${(100*x.v/tot).toFixed(0)}%`,lw+bw+8,y+13)});
+    c.onmousemove=e=>{const rr=c.getBoundingClientRect(),i=Math.floor((e.clientY-rr.top-4)/34);items[i]?showTip(e,info(items[i])):hideTip()};c.onmouseleave=hideTip;return}
+  c.dataset.h=260;const [g,w,h]=setup(c);const cx=w/2,cy=h/2,R=Math.min(w,h)/2-6,r0=CHART==='donut'?R*.6:0;
+  if(!items.length){g.fillStyle=cv('--ink-2');g.textAlign='center';g.fillText('No data yet.',cx,cy);$('#appLegend').innerHTML='';return}
+  let a=-Math.PI/2;const arcs=items.map(x=>{const a0=a;a+=2*Math.PI*x.v/tot;return [a0,a]});
+  items.forEach((x,i)=>{const [a0,a1]=arcs[i];g.beginPath();g.moveTo(cx+r0*Math.cos(a0),cy+r0*Math.sin(a0));g.arc(cx,cy,R,a0,a1);
+    if(r0)g.arc(cx,cy,r0,a1,a0,true);else g.lineTo(cx,cy);g.closePath();g.fillStyle=x.col;g.fill();
+    g.strokeStyle=cv('--surface');g.lineWidth=2;g.stroke()});
+  if(r0){g.textAlign='center';g.fillStyle=cv('--ink');g.font='600 20px Segoe UI';g.fillText(num(tot,2)+' kWh',cx,cy+2);
+    g.font='12px Segoe UI';g.fillStyle=cv('--ink-2');g.fillText(money(tot*rate),cx,cy+22)}
+  c.onmousemove=e=>{const rr=c.getBoundingClientRect(),dx=e.clientX-rr.left-cx,dy=e.clientY-rr.top-cy,d=Math.hypot(dx,dy);
+    if(d>R||d<r0)return hideTip();let an=Math.atan2(dy,dx);if(an<-Math.PI/2)an+=2*Math.PI;
+    const i=arcs.findIndex(([a0,a1])=>an>=a0&&an<a1);i>=0?showTip(e,info(items[i])):hideTip()};c.onmouseleave=hideTip;
+  $('#appLegend').innerHTML=items.map(x=>`<div><i style="background:${x.col}"></i>${x.app?appIcon(x.label):''}<span class="nm" title="${esc(x.label)}">${esc(x.label)}</span><span class="v">${num(x.v,3)} kWh · ${(100*x.v/tot).toFixed(1)}%</span></div>`).join('')}
+function segInit(id,attr,get,set){$$(`#${id} button`).forEach(b=>{b.classList.toggle('on',b.dataset[attr]===get());
+  b.onclick=()=>{set(b.dataset[attr]);$$(`#${id} button`).forEach(x=>x.classList.toggle('on',x===b));drawApps()}})}
+segInit('appSplit','s',()=>SPLIT,v=>SPLIT=v);
+segInit('appChartType','c',()=>CHART,v=>{CHART=v;try{localStorage.setItem('kw-appchart',v)}catch(e){}});
+async function loadApps(){const r=APPS=await api('/api/apps?period='+PERIOD);SYM=r.symbol||SYM;
   $('#appRate').textContent=`${r.from}${r.to!==r.from?' → '+r.to:''} · priced at ${money(r.rate)}/kWh (this month's average) · ${Math.round(r.co2_g_per_kwh)} g CO₂/kWh`;
+  drawApps();if(ICON_RETRY){ICON_RETRY=false;setTimeout(()=>{if(!$('#apps').classList.contains('hide'))loadApps()},4000)}  // icons extract in the background
   const mx=Math.max(...r.rows.map(x=>x.kwh),1e-9);
-  $('#appTable tbody').innerHTML=r.rows.map(x=>`<tr><td>${esc(x.app)}</td><td class="n">${num(x.gpu_kwh,3)}</td><td class="n">${num(x.cpu_kwh,3)}</td><td class="n">${num(x.base_kwh,3)}</td><td class="n"><b>${num(x.kwh,3)}</b></td>
+  $('#appTable tbody').innerHTML=r.rows.map(x=>`<tr><td><span class="appname">${appIcon(x.app)}${esc(x.app)}</span></td><td class="n">${num(x.gpu_kwh,3)}</td><td class="n">${num(x.cpu_kwh,3)}</td><td class="n">${num(x.base_kwh,3)}</td><td class="n"><b>${num(x.kwh,3)}</b></td>
    <td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><span style="width:${100*x.kwh/mx}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div><span class="pill">${x.share_pct}%</span></div></td><td class="n">${money(x.cost)}</td><td class="n">${co2(x.co2_g/1000)}</td></tr>`).join('')||'<tr><td colspan=8>No data yet.</td></tr>'}
 
 // ---------- settings ----------
@@ -868,11 +923,11 @@ const DARKQ=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(t){t=['light','dark'].includes(t)?t:'system';try{localStorage.setItem('kw-theme',t)}catch(e){}
   document.documentElement.dataset.theme=(t==='dark'||(t==='system'&&DARKQ.matches))?'dark':'light';
   $$('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.theme===t))}
-function redraw(){drawLive();if(OV)loadOverview();if(!$('#pcs').classList.contains('hide'))loadPCs()}
+function redraw(){drawLive();if(OV)loadOverview();if(!$('#pcs').classList.contains('hide'))loadPCs();if(APPS)drawApps()}
 $$('#themeSeg button').forEach(b=>b.onclick=async()=>{applyTheme(b.dataset.theme);redraw();
   const r=await api('/api/settings',{theme:b.dataset.theme});S=r.settings});
 DARKQ.addEventListener('change',()=>{applyTheme(S&&S.theme);redraw()});
-addEventListener('resize',()=>{drawLive();if(OV)loadOverview()});
+addEventListener('resize',()=>{drawLive();if(OV)loadOverview();if(APPS&&!$('#apps').classList.contains('hide'))drawApps()});
 loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate();
   const t=document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);if(t)t.click()});
 setInterval(loadUpdate,10*60*1000);

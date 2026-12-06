@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS remote_daily (
   day TEXT, pc TEXT, kwh REAL, cost REAL, currency TEXT, PRIMARY KEY (day, pc)
 );
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS app_exe (exe TEXT PRIMARY KEY, path TEXT);  -- for app icons
 CREATE TABLE IF NOT EXISTS manual_ai (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   day TEXT, agent TEXT, note TEXT, cost_usd REAL

@@ -37,3 +37,10 @@ def test_gpu_classes():
     e = detect.estimate({"chassis": [3], "ram": 2, "cpu": "AMD Ryzen 7 7700X",
                          "gpus": [{"name": "AMD Radeon RX 7800 XT", "pnp": "PCI\\VEN_1002&DEV_747E"}]})
     assert any("RX 7800 XT" in p["name"] and p["w"] == 15 for p in e["parts"])
+
+
+def test_icon_names():
+    from kilowatcher import icons
+    assert icons.exe_of("python.exe (train_bpt.py)") == "python.exe"
+    assert icons.exe_of("(base system)") == ""
+    assert icons.file_name("../Evil Name.exe") == ".._evil_name.exe.png"

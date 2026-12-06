@@ -7,10 +7,10 @@ import json
 import logging
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-from . import (__version__, autostart, config, db, detect, installer, lan, report, tariffs,
-               tokens, world)
+from . import (__version__, autostart, config, db, detect, icons, installer, lan, report,
+               tariffs, tokens, world)
 
 log = logging.getLogger("kilowatcher.server")
 STATIC = {
@@ -82,9 +82,17 @@ def make_handler(sampler, on_show=None, ctx=None):
                 if u.path == "/api/overview":
                     return self._json(report.overview(sampler))
                 if u.path == "/api/live":
+                    icons.ensure([icons.exe_of(a[0]) for a in (sampler.current.get("apps") or [])])
                     return self._json({"now": sampler.current, "series": list(sampler.live)})
+                if u.path.startswith("/icon/"):  # /icon/<exe>.png, cached app icons only
+                    f = icons.icon_file(unquote(u.path[6:]).removesuffix(".png"))
+                    if f:
+                        return self._send(200, f.read_bytes(), "image/png")
+                    return self._send(404, b"not found", "text/plain")
                 if u.path == "/api/apps":
-                    return self._json(report.apps(sampler, q.get("period", ["today"])[0]))
+                    r = report.apps(sampler, q.get("period", ["today"])[0])
+                    icons.ensure([icons.exe_of(x["app"]) for x in r["rows"]])
+                    return self._json(r)
                 if u.path == "/api/settings":
                     return self._json({"settings": config.load(), "version": __version__,
                                        "presets": {k: v["name"] for k, v in
