@@ -219,6 +219,13 @@ Then create GitHub release `v1.0.1` and upload `Kilowatcher.exe`, `latest.json` 
 setup described in [docs/GOOGLE_SIGNIN_SETUP.md](docs/GOOGLE_SIGNIN_SETUP.md).
 </details>
 
+## Support Kilowatcher
+
+Kilowatcher is free, with no ads and no tracking. If it helps you cut your bill:
+
+- ⭐ [Give it a star on GitHub](https://github.com/Rajwardhan-Shinde1/KiloWatcher), it helps other people find it
+- ♥ [Donate with PayPal](https://paypal.me/raj1920)
+
 ## License
 
 The code is open source under the [MIT license](LICENSE). The Zenith name and eagle logo

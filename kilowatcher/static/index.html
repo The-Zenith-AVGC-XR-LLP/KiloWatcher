@@ -42,6 +42,7 @@ nav .grow{flex:1}
 .zenith{height:30px;margin:0 0 10px;background:var(--ink);opacity:.85;
   -webkit-mask:url(/zenith-logo.png) left center/contain no-repeat;mask:url(/zenith-logo.png) left center/contain no-repeat}
 nav .foot{color:var(--ink-3);font-size:12px;padding:10px 6px 0;box-shadow:0 -1px 0 var(--ring)}
+nav .foot .links{margin-top:6px}nav .foot .links a{color:var(--ink-2);text-decoration:none}nav .foot .links a:hover{color:var(--accent)}
 .beta{font-size:10.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:999px;padding:1px 7px;margin-left:auto}
 main{overflow:auto;padding:20px 24px 40px}
 h1{font-size:20px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
@@ -178,6 +179,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <div class="zenith" role="img" aria-label="The Zenith"></div>
     <div><span class="live-dot"></span> <span id="navLive">—</span></div>
     <div style="margin-top:6px">v<span id="ver"></span> · Open source (MIT)</div>
+    <div class="links"><a href="#" data-open="github">⭐ Star on GitHub</a> · <a href="#" data-open="donate">♥ Donate</a></div>
     <div id="privacyLine">All data stays on this PC</div>
   </div>
 </nav>
@@ -529,6 +531,7 @@ function drawBars(c,rows,keys,colors,costKey,labelFmt,yFmt,costFmt){const [x,w,h
     showTip(e,`<b>${labelFmt(r,true)}</b><br>`+keys.map(k=>`${k}: ${yFmt(r[k])}`).join('<br>')+(costKey?`<br>cost: ${costFmt(r[costKey])}`:''))};
   c.onmouseleave=hideTip}
 
+document.querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();api('/api/open',{link:a.dataset.open})});
 // ---------- overview ----------
 function co2(kg){kg=+kg||0;return kg>=1000?num(kg/1000,2)+' t':kg>=1?num(kg,kg>=100?0:2)+' kg':Math.round(kg*1000)+' g'}
 async function loadOverview(){

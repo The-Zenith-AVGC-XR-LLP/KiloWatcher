@@ -20,6 +20,10 @@ STATIC = {
     "/favicon.ico": ("logo.ico", "image/x-icon"),
 }
 
+LINKS = {"github": "https://github.com/Rajwardhan-Shinde1/KiloWatcher",
+         "donate": "https://paypal.me/raj1920",
+         "site": "https://kilowatcher.thezenithstudio.com/"}
+
 
 def make_handler(sampler, on_show=None, ctx=None):
     ctx = ctx or {}
@@ -114,6 +118,13 @@ def make_handler(sampler, on_show=None, ctx=None):
                 n = min(int(self.headers.get("Content-Length", 0)), 1_000_000)
                 body = json.loads(self.rfile.read(n) or b"{}")
                 p = urlparse(self.path).path
+                if p == "/api/open":  # fixed links only, never a URL from the page
+                    url = LINKS.get(str(body.get("link")))
+                    if not url:
+                        return self._json({"error": "unknown link"}, 400)
+                    import webbrowser
+                    webbrowser.open(url)
+                    return self._json({"ok": True})
                 if p == "/api/settings":
                     body.pop("lan_token", None)  # only changed via regenerate
                     body.pop("remotes", None)    # only changed via add/remove

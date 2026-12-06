@@ -146,7 +146,7 @@ footer a{color:var(--ink-2)}
   <a class="brand" href="#"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
   <nav class="links">
     <a class="opt" href="#features">Features</a><a class="opt" href="#install">Install</a><a class="opt" href="#faq">FAQ</a>
-    <a class="opt" href="#open-source">Open source</a>
+    <a class="opt" href="#open-source">Open source</a><a class="opt" href="#donate">Donate</a>
     <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">⭐ Star on GitHub</a>
   </nav>
 </div></header>
@@ -256,6 +256,7 @@ footer a{color:var(--ink-2)}
 <footer><div class="wrap">
   <a href="https://www.thezenithstudio.com"><img class="zen dark" src="assets/zenith-logo-dark.png" alt="The Zenith"><img class="zen light" src="assets/zenith-logo.png" alt="The Zenith"></a>
   Made with ⚡ by Zenith Avgcxr LLP · <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">Source code</a> ·
+  <a href="https://paypal.me/raj1920" rel="noopener">Donate</a> ·
   <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher/releases">All releases</a> · MIT license
 </div></footer>
 
@@ -264,7 +265,7 @@ footer a{color:var(--ink-2)}
 if (location.protocol === "file:") document.querySelectorAll('img[src^="assets/"]').forEach(i => i.src = "../" + i.getAttribute("src"));
 // Fill in the latest version and size from GitHub (falls back to the static text if offline/rate-limited).
 const REPO = "Rajwardhan-Shinde1/KiloWatcher";
-const DONATE_URL = "";  // PayPal.me link; the donate section hides itself while empty
+const DONATE_URL = "https://paypal.me/raj1920";  // PayPal.me link; the donate section hides itself while empty
 if (!DONATE_URL) document.getElementById("donate").classList.add("hide");
 else document.getElementById("donateBtn").href = DONATE_URL;
 fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : null).then(r => {
