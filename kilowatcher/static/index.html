@@ -209,7 +209,10 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 
 <!-- ================= OVERVIEW ================= -->
 <section id="overview">
-  <h1>Overview</h1>
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h1 style="margin-bottom:0">Overview</h1>
+    <div class="seg hide" id="ovScope"><button data-v="all">🖥 All PCs <span id="ovCount"></span></button><button data-v="this">This PC</button></div>
+  </div>
   <p class="sub" id="tariffLine">—</p>
   <div class="warn hide" id="tariffAsk" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <span>Is this your electricity tariff? <b id="tariffAskName"></b> — prices are only right if it matches your bill.</span>
@@ -222,18 +225,18 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <div class="card" title="The PC emits nothing itself: this is what power stations release to make the electricity it uses (kWh × your grid's g CO₂ per kWh)."><div class="k">CO₂ this month 🌱</div><div class="v" id="co2Month">—</div><div class="s" id="co2Sub">—</div></div>
   </div>
   <div class="panel">
-    <h2>Live power (wall watts, last hour)
+    <h2><span id="liveTitle">Live power (wall watts, last hour)</span>
       <span class="legend"><span><i style="background:var(--gpu)"></i>GPU</span><span><i style="background:var(--cpu)"></i>CPU</span><span><i style="background:var(--base)"></i>Rest of system</span></span>
       <span class="r" id="liveSrc"></span></h2>
     <canvas id="liveChart" height="220"></canvas>
   </div>
   <div class="cols2">
     <div class="panel">
-      <h2>Daily energy &amp; cost (last 30 days)<span class="r legend"><span><i style="background:var(--gpu)"></i>kWh</span><span><i style="background:var(--cost)"></i>cost</span></span></h2>
+      <h2><span id="dailyTitle">Daily energy &amp; cost (last 30 days)</span><span class="r legend" id="dailyLegend"><span><i style="background:var(--gpu)"></i>kWh</span><span><i style="background:var(--cost)"></i>cost</span></span></h2>
       <canvas id="dailyChart" height="220"></canvas>
     </div>
     <div class="panel">
-      <h2>Using power right now<span class="r">CPU-time + GPU-engine share</span></h2>
+      <h2><span id="nowTitle">Using power right now</span><span class="r" id="nowNote">CPU-time + GPU-engine share</span></h2>
       <table id="nowApps"><tbody></tbody></table>
     </div>
   </div>
@@ -601,12 +604,48 @@ async function loadOverview(){
   $('#monthTable tbody').innerHTML=OV.monthly.slice().reverse().map(m=>`<tr><td>${m.month}</td><td class="n">${num(m.kwh,2)}</td><td class="n">${money(m.cost)}</td><td class="n">${co2(m.co2_kg)}</td></tr>`).join('')||'<tr><td colspan=4>—</td></tr>';
   const c=OV.co2||{};$('#co2Month').textContent=co2(OV.month.co2_kg);
   $('#co2Sub').textContent=`today ${co2(OV.today.co2_kg)} · ≈ ${num(OV.month.co2_kg/0.17,0)} km by car · grid ${Math.round(c.g_per_kwh||0)} g/kWh (${c.source||''})`;
+  if(ALL())renderAll();loadOvPCs();
 }
+// ---------- overview: all PCs together ----------
+let OVSCOPE=(()=>{try{return localStorage.getItem('kw-ovscope')||'all'}catch(e){return 'all'}})(),PCS=null;
+function ALL(){return OVSCOPE==='all'&&!!PCS&&PCS.combined.total>1}
+async function loadOvPCs(){const was=ALL();PCS=await api('/api/pcs');const multi=PCS.combined.total>1;
+  $('#ovScope').classList.toggle('hide',!multi);$('#ovCount').textContent=multi?`(${PCS.combined.total})`:'';
+  $$('#ovScope button').forEach(b=>b.classList.toggle('on',b.dataset.v===(multi?OVSCOPE:'this')));
+  if(ALL())renderAll();else if(was){resetTitles();loadOverview();loadLive()}}
+function renderAll(){const c=PCS.combined,sym=c.symbol||SYM,m=v=>money(v,sym);
+  $('#nowW').textContent=Math.round(c.now_w)+' W';
+  $('#nowSplit').textContent=`${c.online} of ${c.total} PCs online · GPU ${Math.round(c.now_gpu_w||0)} · CPU ${Math.round(c.now_cpu_w||0)} · base ${Math.round(c.now_base_w||0)} W`;
+  $('#todayCost').textContent=m(c.today_cost||0);$('#todayKwh').textContent=num(c.today_kwh,3)+' kWh · all PCs';
+  $('#monthCost').textContent=m(c.month_cost);$('#monthKwh').textContent=num(c.month_kwh,2)+' kWh · all PCs'+
+    (c.other_currency.length?' · plus '+c.other_currency.map(o=>`${esc(o.name)} ${money(o.month_cost,o.symbol||'')}`).join(', '):'');
+  $('#projCost').textContent=m(c.proj_cost);$('#projKwh').textContent=num(c.proj_kwh,1)+' kWh · all PCs';
+  $('#co2Month').textContent=co2(c.month_co2_kg);$('#co2Sub').textContent=`today ${co2(c.today_co2_kg||0)} · ≈ ${num(c.month_co2_kg/0.17,0)} km by car · all PCs`;
+  $('#liveTitle').textContent='Live power of this PC (wall watts, last hour)';
+  const days={};(OV?OV.daily:[]).slice(-30).forEach(d=>{(days[d.day]=days[d.day]||{})['This PC']=d.kwh});
+  PCS.history.forEach(h=>{(days[h.day]=days[h.day]||{})[h.pc]=h.kwh});
+  const names=['This PC',...new Set(PCS.history.map(h=>h.pc))],cols=PCCOL(),rows=Object.keys(days).sort().map(d=>({day:d,...days[d]}));
+  $('#dailyTitle').textContent='Daily energy by PC (last 30 days)';
+  $('#dailyLegend').innerHTML=names.map((n,i)=>`<span><i style="background:${cols[i%cols.length]}"></i>${esc(n)}</span>`).join('');
+  drawBars($('#dailyChart'),rows,names,names.map((_,i)=>cols[i%cols.length]),null,(x,l)=>l?x.day:x.day.slice(5),v=>num(v,2)+' kWh',null);
+  $('#nowTitle').textContent='Your PCs right now';$('#nowNote').textContent='network PCs live · Google PCs every 5 min';
+  const mx=Math.max(...PCS.pcs.map(p=>p.ok&&p.data?p.data.now.total_w||0:0),1);
+  $('#nowApps tbody').innerHTML=PCS.pcs.map(p=>{const d=p.data,w=p.ok&&d?d.now.total_w||0:0,top=d&&d.top_apps&&d.top_apps[0]?d.top_apps[0].app:'';
+    return `<tr><td><span class="appname"><span class="ico" style="background:var(--accent)">🖥</span><span><b>${esc(p.name)}</b>${top?`<br><small style="color:var(--ink-3)">top: ${esc(top)}</small>`:''}</span></span></td>
+      <td style="width:34%">${p.ok?`<div class="bar"><span style="width:${100*w/mx}%;background:var(--gpu)"></span></div>`:'<span class="pill">offline</span>'}</td>
+      <td class="n">${p.ok?Math.round(w)+' W':'—'}${d?`<br><small style="color:var(--ink-3)">${money(d.today.cost,d.symbol||'')} today</small>`:''}</td></tr>`}).join('')}
+function resetTitles(){$('#liveTitle').textContent='Live power (wall watts, last hour)';$('#dailyTitle').textContent='Daily energy & cost (last 30 days)';
+  $('#dailyLegend').innerHTML='<span><i style="background:var(--gpu)"></i>kWh</span><span><i style="background:var(--cost)"></i>cost</span>';
+  $('#nowTitle').textContent='Using power right now';$('#nowNote').textContent='CPU-time + GPU-engine share'}
+$$('#ovScope button').forEach(b=>b.onclick=()=>{OVSCOPE=b.dataset.v;try{localStorage.setItem('kw-ovscope',OVSCOPE)}catch(e){}
+  $$('#ovScope button').forEach(x=>x.classList.toggle('on',x===b));resetTitles();loadOverview();loadLive()});
+setInterval(()=>{if(!$('#overview').classList.contains('hide')&&ALL())loadOvPCs()},10000);
 async function loadLive(){
   const r=await api('/api/live');LIVE=r.series;const n=r.now||{};
-  if(n.total_w!=null){$('#nowW').textContent=Math.round(n.total_w)+' W';
+  if(n.total_w!=null){$('#navLive').textContent=Math.round(n.total_w)+' W now';
+    $('#liveSrc').textContent=`GPU board ${n.gpu_dc_w??'n/a'} W (nvidia-smi) · CPU package ${n.cpu_dc_w} W (${n.cpu_source})`}
+  if(n.total_w!=null&&!ALL()){$('#nowW').textContent=Math.round(n.total_w)+' W';
     $('#nowSplit').textContent=`GPU ${Math.round(n.gpu_w)} · CPU ${Math.round(n.cpu_w)} · base ${Math.round(n.base_w)} W`;
-    $('#navLive').textContent=Math.round(n.total_w)+' W now';
     $('#liveSrc').textContent=`GPU board ${n.gpu_dc_w??'n/a'} W (nvidia-smi) · CPU package ${n.cpu_dc_w} W (${n.cpu_source})`;
     const mx=Math.max(...(n.apps||[]).map(a=>a[1]),1);
     $('#nowApps tbody').innerHTML=(n.apps||[]).slice(0,10).map(a=>`<tr><td><span class="appname">${appIcon(a[0])}${esc(a[0])}</span></td><td style="width:40%"><div class="bar"><span style="width:${100*a[1]/mx}%;background:var(--gpu)"></span></div></td><td class="n">${num(a[1],1)} W</td></tr>`).join('')}

@@ -331,9 +331,15 @@ def pcs_overview(sampler, poller: RemotePoller, cloud=None) -> dict:
     proj_cost = tariffs.pc_month_cost(m_proj, s) + sum(d["projection"]["cost"] for d in same_cur)
     every = meter + away
     my_g = world.co2_intensity(s)[0]
+    live = [d for d in every if d in meter or (time.time() - float(d.get("updated") or 0)) < 11 * 60]
     combined = {
-        "now_w": round(sum((d["now"].get("total_w") or 0) for d in every
-                           if d in meter or (time.time() - float(d.get("updated") or 0)) < 900), 1),
+        "now_w": round(sum((d["now"].get("total_w") or 0) for d in live), 1),
+        "now_gpu_w": round(sum((d["now"].get("gpu_w") or 0) for d in live), 1),
+        "now_cpu_w": round(sum((d["now"].get("cpu_w") or 0) for d in live), 1),
+        "now_base_w": round(sum((d["now"].get("base_w") or 0) for d in live), 1),
+        "today_cost": round(sum(d["today"].get("cost") or 0 for d in meter + same_cur), 2),
+        "today_co2_kg": round(sum(d["today"].get("co2_kg", d["today"]["kwh"] * my_g / 1000)
+                                  for d in every), 3),
         "today_kwh": round(sum(d["today"]["kwh"] for d in every), 3),
         "month_kwh": round(sum(d["month"]["kwh"] for d in every), 3),
         "proj_kwh": round(sum(d["projection"]["kwh"] for d in every), 1),
@@ -346,6 +352,6 @@ def pcs_overview(sampler, poller: RemotePoller, cloud=None) -> dict:
                             "month_cost": d["month"]["cost"]} for d in other_cur],
     }
     history = [dict(r) for r in db.query(
-        "SELECT day, pc, kwh FROM remote_daily WHERE day >= ? ORDER BY day",
+        "SELECT day, pc, kwh, cost, currency FROM remote_daily WHERE day >= ? ORDER BY day",
         ((dt.date.today() - dt.timedelta(days=29)).isoformat(),))]
     return {"pcs": rows, "combined": combined, "history": history}
