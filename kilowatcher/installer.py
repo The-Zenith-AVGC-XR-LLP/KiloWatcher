@@ -128,13 +128,35 @@ def _migrate_data(old_exe: Path) -> None:
     log.info("moved data from %s to %s", old, new)
 
 
-def _running_instance_answers() -> bool:
+def _running_version() -> str | None:
+    """Version of the Kilowatcher already running on this PC ('' if it doesn't say)."""
+    import json
     import urllib.request
     try:
-        urllib.request.urlopen(f"http://{config.HOST}:{config.PORT}/api/update", timeout=2).read()
-        return True
+        raw = urllib.request.urlopen(f"http://{config.HOST}:{config.PORT}/api/update",
+                                     timeout=2).read()
+        return str(json.loads(raw).get("current") or "")
     except Exception:  # noqa: BLE001
-        return False
+        return None
+
+
+def _quit_running(timeout: float = 15) -> bool:
+    """Ask the running copy to exit; True once it has stopped answering."""
+    import time
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{config.HOST}:{config.PORT}/api/quit", data=b"{}",
+                                     method="POST", headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=3).read()
+    except Exception:  # noqa: BLE001
+        pass
+    end = time.time() + timeout
+    while time.time() < end:
+        if _running_version() is None:
+            time.sleep(1)  # let it release its files
+            return True
+        time.sleep(0.5)
+    return False
 
 
 def _copy_exe(src: Path, dst: Path) -> None:
@@ -175,9 +197,17 @@ def ensure_installed(hidden: bool) -> bool:
 
     target = installed_exe()
     from .updater import parse_version
-    if target.exists() and _running_instance_answers():
-        # Already installed and running: just bring its window up (it updates itself).
-        return False  # the single-instance check in app.main() shows the running window
+    running = _running_version()
+    if running is not None:
+        if not running or parse_version(running) >= parse_version(__version__):
+            # Same or newer copy already running: just bring its window up.
+            return False  # the single-instance check in app.main() shows the running window
+        # An older copy is running (e.g. the user downloaded the new version): replace it.
+        log.info("closing running %s to install %s", running, __version__)
+        if not _quit_running():
+            _stop_running_copies()  # versions before 1.0.1 have no /api/quit
+            if _running_version() is not None:
+                return False
     try:
         first_install = not is_registered()
         had_autostart = autostart.is_installed()
