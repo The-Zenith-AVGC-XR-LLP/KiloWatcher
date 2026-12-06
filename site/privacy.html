@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy – Kilowatcher</title>
+<link rel="icon" href="assets/kilowatcher-logo.png">
+<style>
+:root{color-scheme:light dark;--page:#f4f5f7;--surface:#fff;--ink:#191919;--ink-2:#5d5d66;--ring:rgba(11,11,11,.09);--accent:#6a4ce2}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0d;--surface:#151518;--ink:#efefef;--ink-2:#a3a3ad;--ring:rgba(255,255,255,.08);--accent:#9887ef}}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:780px;margin:40px auto;padding:36px 40px;background:var(--surface);border-radius:18px;box-shadow:inset 0 0 0 1px var(--ring)}
+@media (max-width:700px){main{margin:0;border-radius:0;padding:24px 20px}}
+h1{margin:0 0 4px;font-size:32px;letter-spacing:-.02em}h2{font-size:20px;margin:30px 0 8px}
+p,li{color:var(--ink-2)}b{color:var(--ink)}a{color:var(--accent)}
+.top{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:650;margin-bottom:28px}
+.top img{width:30px;height:30px;border-radius:8px}.date{font-size:14px}
+</style>
+</head>
+<body><main>
+<a class="top" href="./"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
+<h1>Privacy policy</h1>
+<p class="date">Last updated: 6 December 2026</p>
+<p>Kilowatcher is a free, open-source Windows app made by <b>The Zenith AVGC-XR LLP</b> ("Zenith", "we"). It measures your PC's electricity use, cost and CO₂ on your own PC. This policy explains what data it handles. In short: <b>we collect nothing. There is no tracking, no analytics and no Kilowatcher server.</b></p>
+
+<h2>Data that stays on your PC</h2>
+<p>Kilowatcher saves its measurements (watts, kWh, cost, CO₂, the names of running apps and how much energy they used) and your settings (country, tariff, PC name) in a folder on your own PC. They are never sent to us. Uninstalling lets you delete them.</p>
+<p>The optional <b>AI tokens</b> page reads only token counts and model names from Claude Code log files on your PC, never message text, and sends nothing anywhere.</p>
+
+<h2>What we don't do</h2>
+<ul>
+<li>No analytics, telemetry, crash reports, advertising or usage statistics.</li>
+<li>No account is needed; we don't ask for your name, email or any ID.</li>
+<li>We don't sell, share or receive any data about you.</li>
+</ul>
+
+<h2>Connections the app makes</h2>
+<ul>
+<li><b>Updates:</b> the app downloads the latest public release file from GitHub to check for updates. It sends no ID or data. As with any website visit, GitHub sees your IP address (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</li>
+<li><b>Local network (optional, off by default):</b> if you turn on sharing, other Kilowatcher apps on your own network can read this PC's power summary with a pairing code.</li>
+<li><b>Google sign-in (optional):</b> see below.</li>
+</ul>
+
+<h2>Sign in with Google (optional)</h2>
+<p>To see PCs in different places together, you can sign in with your Google account. Kilowatcher then asks Google for:</p>
+<ul>
+<li><b>Your email address</b> (scopes <code>openid</code>, <code>email</code>), only to show which account is signed in, on your PC.</li>
+<li><b>Its own hidden app folder in your Google Drive</b> (scope <code>drive.appdata</code>). Kilowatcher <b>cannot see any of your other Drive files</b>.</li>
+</ul>
+<p>Each signed-in PC saves one small summary file in that hidden folder: the PC name, a random ID for that install, current watts, today's, this month's and projected kWh and cost, the tariff name and currency, the last 60 days of daily kWh and cost, and its top 5 apps by energy. Your other PCs read those files to show one combined view. <b>The data goes only to your own Google Drive, never to Zenith.</b> AI-token data and settings are never uploaded.</p>
+<p>The sign-in key is stored on your PC, encrypted with Windows so only your Windows account can read it. <b>Sign out</b> in the app removes it and revokes access. To delete the saved summaries, open Google Drive → Settings → Manage apps → Kilowatcher → <i>Delete hidden app data</i>. You can also remove access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<p>Kilowatcher's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>This website</h2>
+<p>kilowatcher.thezenithstudio.com is hosted on GitHub Pages and uses no cookies or analytics. It asks GitHub's public API for the latest version number and star count. GitHub, as the host, may log visits as described in its privacy statement.</p>
+
+<h2>Children</h2>
+<p>Kilowatcher collects no personal information from anyone, including children.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the new version will be posted here with a new date. Questions: open an issue at <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/issues">github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/issues</a> or contact us through <a href="https://www.thezenithstudio.com">thezenithstudio.com</a>.</p>
+
+<p style="margin-top:34px;font-size:14px"><a href="./">Home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher">Source code</a></p>
+</main></body></html>
