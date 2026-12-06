@@ -31,7 +31,7 @@ def _single_instance() -> object | None:
     return m
 
 
-def start_tray(show, on_quit):
+def start_tray(show, on_quit, check_updates=None):
     import pystray
     from PIL import Image
 
@@ -52,6 +52,9 @@ def start_tray(show, on_quit):
                          toggle_autostart,
                          checked=None if config.is_store() else
                          (lambda item: autostart.is_installed())),
+        pystray.MenuItem("Check for updates",
+                         lambda icon, item: check_updates and check_updates(),
+                         visible=check_updates is not None),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit", lambda icon, item: on_quit()),
     )
@@ -184,7 +187,9 @@ def main(argv=None):
             return False
 
         win.events.closing += on_closing
-        ui["tray"] = start_tray(show, shutdown)
+        # from the tray the window is hidden, so a found update installs straight away
+        ui["tray"] = start_tray(show, shutdown, check_updates=None if config.is_store() else (
+            lambda: threading.Thread(target=upd.check, daemon=True).start()))
         webview.start(private_mode=False,
                       storage_path=str(config.DATA_DIR / "webview"))
     except KeyboardInterrupt:

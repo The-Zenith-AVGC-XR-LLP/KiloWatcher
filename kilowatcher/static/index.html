@@ -178,7 +178,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   <div class="foot">
     <div class="zenith" role="img" aria-label="The Zenith"></div>
     <div><span class="live-dot"></span> <span id="navLive">—</span></div>
-    <div style="margin-top:6px">v<span id="ver"></span> · Open source (MIT)</div>
+    <div style="margin-top:6px"><a href="#" id="verLink" title="Check for updates">v<span id="ver"></span> · check for updates</a><span class="pill hide" id="navUpd" style="margin-left:6px">update ready</span><br>Open source (MIT)</div>
     <div class="links"><a href="#" data-open="github">⭐ Star on GitHub</a> · <a href="#" data-open="donate">♥ Donate</a></div>
     <div id="privacyLine">All data stays on this PC</div>
   </div>
@@ -304,6 +304,14 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 <section id="tariff" class="hide">
   <h1>Tariff &amp; settings</h1>
   <p class="sub">Presets are approximate public residential rates. Check them against your own bill; every field can be edited.</p>
+  <div class="panel" id="updPanel">
+    <h2>Updates</h2>
+    <div class="row"><span>Version <b id="upCur"></b></span><span class="pill" id="upState">—</span>
+      <button class="btn ghost sm" id="upCheck">Check for updates</button>
+      <button class="btn sm hide" id="upInstall">Restart and update</button></div>
+    <label style="color:var(--ink)"><input type="checkbox" id="s_auto_update">Install updates automatically (when Kilowatcher is in the tray)</label>
+    <div class="note" id="upNote">Updates come from Zenith's official GitHub releases and are installed only if their digital signature checks out.</div>
+  </div>
   <div class="panel">
     <h2>Tariff</h2>
     <div class="row">
@@ -346,14 +354,6 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
       <div><label>Sample interval (s)</label><input id="s_sample_interval_s" type="number" min="1" step="1"></div>
     </div>
     <div class="note">Wall watts = (GPU board power + CPU package power) ÷ PSU efficiency + baseline. GPU power comes from <code>nvidia-smi</code> and CPU from Intel RAPL ("Energy Meter" counters). Data folder: <code id="dataDir"></code></div>
-  </div>
-  <div class="panel">
-    <h2>Updates</h2>
-    <div class="row"><span>Version <b id="upCur"></b></span><span class="pill" id="upState">—</span>
-      <button class="btn ghost sm" id="upCheck">Check for updates</button>
-      <button class="btn sm hide" id="upInstall">Restart and update</button></div>
-    <label style="color:var(--ink)"><input type="checkbox" id="s_auto_update">Install updates automatically (when Kilowatcher is in the tray)</label>
-    <div class="note" id="upNote">Updates come from Zenith's official GitHub releases and are installed only if their digital signature checks out.</div>
   </div>
   <div class="row" style="margin-top:14px"><button class="btn" id="saveTariff">Save settings</button></div>
 </section>
@@ -679,10 +679,17 @@ async function loadUpdate(){const u=await api('/api/update');
   if(u.state==='error')st+=': '+(u.error||'');
   $('#upState').textContent=st;$('#upCheck').classList.toggle('hide',!!u.unavailable);
   $('#upInstall').classList.toggle('hide',u.state!=='ready');
-  $('#updBanner').classList.toggle('hide',u.state!=='ready');$('#updBannerV').textContent=u.latest||'';
+  $('#updBanner').classList.toggle('hide',u.state!=='ready');$('#navUpd').classList.toggle('hide',u.state!=='ready');$('#updBannerV').textContent=u.latest||'';
   if(u.notes&&u.state==='ready')$('#upNote').textContent='What\'s new: '+u.notes;
   if(['checking','downloading','installing'].includes(u.state))setTimeout(loadUpdate,1500)}
-$('#upCheck').onclick=async()=>{await api('/api/update/check',{});setTimeout(loadUpdate,400)};
+async function checkUpdates(){await api('/api/update/check',{});
+  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));const u=await api('/api/update');
+    if(!['idle','checking','downloading'].includes(u.state)){loadUpdate();
+      toast(u.unavailable?u.unavailable:u.state==='uptodate'?'You have the latest version':u.state==='ready'?`Version ${u.latest} is ready`:u.state==='error'?'Update check failed: '+(u.error||''):UPTXT[u.state]||u.state);return}}
+  loadUpdate()}
+$('#upCheck').onclick=checkUpdates;
+$('#verLink').onclick=e=>{e.preventDefault();document.querySelector('nav button[data-tab=tariff]').click();
+  setTimeout(()=>$('#updPanel').scrollIntoView({behavior:'smooth',block:'center'}),50);checkUpdates()};
 const doInstall=async()=>{await api('/api/update/install',{});toast('Restarting to update…')};
 $('#upInstall').onclick=doInstall;$('#updNow').onclick=doInstall;
 
