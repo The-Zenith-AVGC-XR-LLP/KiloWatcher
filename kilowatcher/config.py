@@ -52,6 +52,8 @@ DEFAULTS: dict = {
     "psu_efficiency_pct": 90.0,  # GPU+CPU DC watts / efficiency = wall watts
     "cpu_tdp_w": 125.0,          # used only if RAPL counters are unavailable
     "cpu_idle_w": 15.0,
+    "power_auto": None,           # estimate the four values above from the hardware (detect.py)
+    "power_detected": {},         # last estimate, with its breakdown, for the Settings page
     "country": "",                # ISO code from the setup picker (world.py)
     "region": "",
     "provider": "",

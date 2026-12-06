@@ -377,6 +377,9 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   </div>
   <div class="panel">
     <h2>Power model</h2>
+    <div class="row"><label style="color:var(--ink)"><input type="checkbox" id="pwAuto">Detect automatically from this PC's hardware</label>
+      <button class="btn ghost sm" id="pwAgain">Detect again</button></div>
+    <div class="note hide" id="pwInfo"></div>
     <div class="form">
       <div><label>Rest-of-system baseline (W): motherboard, RAM, disks, fans, monitor</label><input id="s_baseline_w" type="number" step="any"></div>
       <div><label>PSU efficiency %</label><input id="s_psu_efficiency_pct" type="number" step="any"></div>
@@ -611,7 +614,7 @@ function fillForm(){const t=S.tariff;
   $('#t_telescopic').checked=!!t.telescopic;$('#t_note').textContent=t.note||'';
   $('#slabTable tbody').innerHTML=t.slabs.map(slabRow).join('');
   $$('[id^=s_]').forEach(e=>{const k=e.id.slice(2);if(e.type==='checkbox')e.checked=!!S[k];else e.value=S[k]??''});
-  $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('')}
+  $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('');renderPower()}
 let WL_SHOWN=false;
 async function loadSettings(){const r=await api('/api/settings');S=r.settings;applyTheme(S.theme);
   $('#setAuto').checked=!!r.autostart;$('#setAuto').disabled=!!r.store;
@@ -630,6 +633,20 @@ function collect(){const t={...S.tariff};
   o.model_prices=mp;return o}
 async function save(){const r=await api('/api/settings',{...collect(),tariff_confirmed:true});S=r.settings;fillForm();toast();loadOverview()}
 $('#saveTariff').onclick=save;$('#saveSettings').onclick=save;
+// ---------- power model: automatic detection ----------
+const PWK=['baseline_w','psu_efficiency_pct','cpu_tdp_w','cpu_idle_w'];
+function renderPower(){const auto=!!S.power_auto,d=S.power_detected||{};$('#pwAuto').checked=auto;$('#pwAgain').classList.toggle('hide',!auto);
+  PWK.forEach(k=>$('#s_'+k).disabled=auto);
+  const e=$('#pwInfo');e.classList.toggle('hide',!auto);if(!auto)return;
+  e.innerHTML=d.parts?`Detected a <b>${esc(d.kind)}</b>${d.cpu?' with '+esc(d.cpu):''}. Baseline ${d.baseline_w} W = `+
+    d.parts.map(p=>`${esc(p.name)} ${Math.round(p.w)} W`).join(' + ')+
+    '. These are typical figures; turn automatic off to enter your own (for example from a plug-in power meter).':'Detecting…';
+  if(!d.parts)setTimeout(loadSettings,3000)}  // the first detection runs at start-up
+async function detectPower(){$('#pwInfo').classList.remove('hide');$('#pwInfo').textContent='Detecting…';
+  const r=await api('/api/power/detect',{});S=r.settings;fillForm();if(r.error)toast(r.error);else toast('Power model updated')}
+$('#pwAuto').onchange=async()=>{if($('#pwAuto').checked)return detectPower();
+  const r=await api('/api/settings',{power_auto:false});S=r.settings;renderPower();toast('Enter your own values, then Save settings')};
+$('#pwAgain').onclick=detectPower;
 $('#setAuto').onchange=async()=>{await api('/api/autostart',{on:$('#setAuto').checked});toast($('#setAuto').checked?'Starts with Windows':'Won\'t start with Windows')};$('#savePrices').onclick=async()=>{await save();loadTokens()};
 $('#addSlab').onclick=()=>$('#slabTable tbody').insertAdjacentHTML('beforeend',slabRow([null,0]));
 $('#addPrice').onclick=()=>$('#priceTable tbody').insertAdjacentHTML('beforeend',priceRow('claude-',[0,0]));

@@ -124,6 +124,8 @@ def main(argv=None):
     db.first_seen()
     sampler = Sampler()
     sampler.start()
+    from . import detect
+    threading.Thread(target=detect.apply, name="detect-power", daemon=True).start()
     watcher = tokens.TokenWatcher()
     share = lan.ShareService(sampler)
     share.apply()

@@ -9,7 +9,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, autostart, config, db, installer, lan, report, tariffs, tokens, world
+from . import (__version__, autostart, config, db, detect, installer, lan, report, tariffs,
+               tokens, world)
 
 log = logging.getLogger("kilowatcher.server")
 STATIC = {
@@ -135,7 +136,7 @@ def make_handler(sampler, on_show=None, ctx=None):
                     body.pop("lan_token", None)  # only changed via regenerate
                     body.pop("remotes", None)    # only changed via add/remove
                     for k in ("machine_id", "retired_machine_ids", "google_client_id",
-                              "google_client_secret"):
+                              "google_client_secret", "power_detected"):
                         body.pop(k, None)
                     out = config.save(body)
                     if "share" in ctx:
@@ -161,6 +162,11 @@ def make_handler(sampler, on_show=None, ctx=None):
                     ctx["cloud"].account.sign_out()
                     ctx["cloud"].pcs = {}
                     return self._json(ctx["cloud"].status())
+                if p == "/api/power/detect":  # switch the power model to automatic and detect now
+                    config.save({"power_auto": True})
+                    est = detect.apply()
+                    return self._json({"ok": bool(est), "settings": config.load(),
+                                       "error": None if est else "Couldn't read the hardware details."})
                 if p == "/api/update/check":
                     threading.Thread(target=ctx["updater"].check, daemon=True).start()
                     return self._json({"ok": True})
