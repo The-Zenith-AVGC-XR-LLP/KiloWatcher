@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kilowatcher</title>
 <link rel="icon" href="/favicon.ico">
+<script>/* apply the saved theme before first paint, so there's no light flash */
+(function(){var t='system';try{t=localStorage.getItem('kw-theme')||t}catch(e){}
+document.documentElement.dataset.theme=(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light'})()</script>
 <style>
 /* Theme tokens shared with the Zenith BPT "Model Lab" dashboard (light + dark follow Windows) */
 :root{
@@ -17,14 +20,18 @@
   --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);
   --gpu:var(--s2);--cpu:var(--s1);--base:var(--ink-3);--cost:var(--s4);--tok:var(--accent);
 }
-@media (prefers-color-scheme:dark){:root{
+/* dark: when chosen in Settings, or when Windows is dark and the theme is "system" */
+:root[data-theme=dark]{
   color-scheme:dark;
   --page:#0b0b0d;--surface:#151518;--surface-2:#1b1b1f;--ring:rgba(255,255,255,.08);
   --ink:#efefef;--ink-2:#9c9c9c;--ink-3:#747474;--grid:#2a2a2e;--axis:#474747;
   --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;
   --good-ink:#53c556;--accent:#9887ef;--accent-2:#338ced;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
-}}
+}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--ring)}
+.seg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:8px;color:var(--ink-2);font-weight:500}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--page);color:var(--ink);
   font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden}
@@ -177,8 +184,9 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   <button data-tab="overview" class="on">⚡ Overview</button>
   <button data-tab="apps">▦ Apps</button>
   <button data-tab="pcs">🖥 My PCs</button>
-  <button data-tab="tariff">🧾 Tariff &amp; settings</button>
+  <button data-tab="tariff">🧾 Tariff</button>
   <button data-tab="tokens">◆ AI tokens <span class="beta">BETA</span></button>
+  <button data-tab="settings">⚙ Settings</button>
   <div class="grow"></div>
   <div class="foot">
     <div class="zenith" role="img" aria-label="The Zenith"></div>
@@ -307,16 +315,8 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 
 <!-- ================= TARIFF ================= -->
 <section id="tariff" class="hide">
-  <h1>Tariff &amp; settings</h1>
+  <h1>Tariff</h1>
   <p class="sub">Presets are approximate public residential rates. Check them against your own bill; every field can be edited.</p>
-  <div class="panel" id="updPanel">
-    <h2>Updates</h2>
-    <div class="row"><span>Version <b id="upCur"></b></span><span class="pill" id="upState">—</span>
-      <button class="btn ghost sm" id="upCheck">Check for updates</button>
-      <button class="btn sm hide" id="upInstall">Restart and update</button></div>
-    <label style="color:var(--ink)"><input type="checkbox" id="s_auto_update">Install updates automatically (when Kilowatcher is in the tray)</label>
-    <div class="note" id="upNote">Updates come from Zenith's official GitHub releases and are installed only if their digital signature checks out.</div>
-  </div>
   <div class="panel">
     <h2>Tariff</h2>
     <div class="row">
@@ -349,6 +349,32 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     </div>
     <div class="note">Slabs apply to the whole meter. Kilowatcher prices the PC's kWh <b>on top of</b> the rest of the household, so with 200 kWh of other use the PC is billed at the higher slabs it pushes you into. CO₂ is the PC's kWh × your grid's g CO₂ per kWh: the PC emits nothing itself, the power stations do. Your supplier's bill or a site like Electricity Maps gives an exact figure; a fully green tariff can use a low number.</div>
   </div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="saveTariff">Save tariff</button></div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section id="settings" class="hide">
+  <h1>Settings</h1>
+  <p class="sub">Appearance, updates, start-up and how power is measured.</p>
+  <div class="panel">
+    <h2>Appearance</h2>
+    <div class="row"><span style="min-width:90px">Theme</span>
+      <div class="seg" id="themeSeg"><button data-theme="system">System</button><button data-theme="light">☀ Light</button><button data-theme="dark">☾ Dark</button></div></div>
+    <div class="note">"System" follows Windows (Settings → Personalization → Colors).</div>
+  </div>
+  <div class="panel" id="updPanel">
+    <h2>Updates</h2>
+    <div class="row"><span>Version <b id="upCur"></b></span><span class="pill" id="upState">—</span>
+      <button class="btn ghost sm" id="upCheck">Check for updates</button>
+      <button class="btn sm hide" id="upInstall">Restart and update</button></div>
+    <label style="color:var(--ink)"><input type="checkbox" id="s_auto_update">Install updates automatically (when Kilowatcher is in the tray)</label>
+    <div class="note" id="upNote">Updates come from Zenith's official GitHub releases and are installed only if their digital signature checks out.</div>
+  </div>
+  <div class="panel">
+    <h2>Start-up</h2>
+    <label style="color:var(--ink)" id="autoRow"><input type="checkbox" id="setAuto">Start Kilowatcher when I sign in to Windows (in the tray)</label>
+    <div class="note" id="autoNote">Kilowatcher keeps measuring only while it runs, so starting it with Windows gives complete daily totals.</div>
+  </div>
   <div class="panel">
     <h2>Power model</h2>
     <div class="form">
@@ -360,7 +386,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     </div>
     <div class="note">Wall watts = (GPU board power + CPU package power) ÷ PSU efficiency + baseline. GPU power comes from <code>nvidia-smi</code> and CPU from Intel RAPL ("Energy Meter" counters). Data folder: <code id="dataDir"></code></div>
   </div>
-  <div class="row" style="margin-top:14px"><button class="btn" id="saveTariff">Save settings</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="saveSettings">Save settings</button></div>
 </section>
 
 <!-- ================= TOKENS ================= -->
@@ -541,7 +567,7 @@ function drawBars(c,rows,keys,colors,costKey,labelFmt,yFmt,costFmt){const [x,w,h
     showTip(e,`<b>${labelFmt(r,true)}</b><br>`+keys.map(k=>`${k}: ${yFmt(r[k])}`).join('<br>')+(costKey?`<br>cost: ${costFmt(r[costKey])}`:''))};
   c.onmouseleave=hideTip}
 
-document.querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();api('/api/open',{link:a.dataset.open})});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(!a)return;e.preventDefault();api('/api/open',{link:a.dataset.open})});
 // ---------- overview ----------
 function co2(kg){kg=+kg||0;return kg>=1000?num(kg/1000,2)+' t':kg>=1?num(kg,kg>=100?0:2)+' kg':Math.round(kg*1000)+' g'}
 async function loadOverview(){
@@ -587,7 +613,11 @@ function fillForm(){const t=S.tariff;
   $$('[id^=s_]').forEach(e=>{const k=e.id.slice(2);if(e.type==='checkbox')e.checked=!!S[k];else e.value=S[k]??''});
   $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('')}
 let WL_SHOWN=false;
-async function loadSettings(){const r=await api('/api/settings');S=r.settings;if(!S.onboarded&&!WL_SHOWN){WL_SHOWN=true;wlOpen(r)}$('#ver').textContent=r.version;$('#dataDir').textContent=r.data_dir;
+async function loadSettings(){const r=await api('/api/settings');S=r.settings;applyTheme(S.theme);
+  $('#setAuto').checked=!!r.autostart;$('#setAuto').disabled=!!r.store;
+  $('#autoNote').innerHTML=r.store?'Installed from Microsoft Store: turn start-up on or off in <a href="#" data-open="startup">Windows Settings → Apps → Startup</a>.'
+    :'Kilowatcher keeps measuring only while it runs, so starting it with Windows gives complete daily totals.';
+  if(!S.onboarded&&!WL_SHOWN){WL_SHOWN=true;wlOpen(r)}$('#ver').textContent=r.version;$('#dataDir').textContent=r.data_dir;
   $('#presetSel').innerHTML=(r.presets[S.tariff_preset]?'':`<option value="" selected>${S.tariff_preset==='BILL'?'From my bill':'From country & provider'} (current)</option>`)+Object.entries(r.presets).map(([k,v])=>`<option value="${k}" ${k===S.tariff_preset?'selected':''}>${esc(v)}</option>`).join('');fillForm()}
 function collect(){const t={...S.tariff};
   ['name','currency','symbol'].forEach(k=>t[k]=$('#t_'+k).value);
@@ -599,7 +629,8 @@ function collect(){const t={...S.tariff};
   const mp={};$$('#priceTable tbody tr').forEach(tr=>{const i=tr.querySelectorAll('input');if(i[0].value.trim())mp[i[0].value.trim()]=[parseFloat(i[1].value)||0,parseFloat(i[2].value)||0]});
   o.model_prices=mp;return o}
 async function save(){const r=await api('/api/settings',{...collect(),tariff_confirmed:true});S=r.settings;fillForm();toast();loadOverview()}
-$('#saveTariff').onclick=save;$('#savePrices').onclick=async()=>{await save();loadTokens()};
+$('#saveTariff').onclick=save;$('#saveSettings').onclick=save;
+$('#setAuto').onchange=async()=>{await api('/api/autostart',{on:$('#setAuto').checked});toast($('#setAuto').checked?'Starts with Windows':'Won\'t start with Windows')};$('#savePrices').onclick=async()=>{await save();loadTokens()};
 $('#addSlab').onclick=()=>$('#slabTable tbody').insertAdjacentHTML('beforeend',slabRow([null,0]));
 $('#addPrice').onclick=()=>$('#priceTable tbody').insertAdjacentHTML('beforeend',priceRow('claude-',[0,0]));
 $('#pkOpenBtn').onclick=pkOnly;
@@ -705,7 +736,7 @@ async function checkUpdates(){await api('/api/update/check',{});
       toast(u.unavailable?u.unavailable:u.state==='uptodate'?'You have the latest version':u.state==='ready'?`Version ${u.latest} is ready`:u.state==='error'?'Update check failed: '+(u.error||''):UPTXT[u.state]||u.state);return}}
   loadUpdate()}
 $('#upCheck').onclick=checkUpdates;
-$('#verLink').onclick=e=>{e.preventDefault();document.querySelector('nav button[data-tab=tariff]').click();
+$('#verLink').onclick=e=>{e.preventDefault();document.querySelector('nav button[data-tab=settings]').click();
   setTimeout(()=>$('#updPanel').scrollIntoView({behavior:'smooth',block:'center'}),50);checkUpdates()};
 const doInstall=async()=>{await api('/api/update/install',{});toast('Restarting to update…')};
 $('#upInstall').onclick=doInstall;$('#updNow').onclick=doInstall;
@@ -791,7 +822,7 @@ async function wlFinish(skip){
     await api('/api/settings',{pc_name:$('#wlName').value.trim()||S.pc_name,household_other_kwh:parseFloat($('#wlHouse').value)||0,
       auto_update:$('#wlUpd').checked,tariff_confirmed:true,onboarded:true});
   }else await api('/api/settings',{onboarded:true});
-  $('#wl').classList.add('hide');await loadSettings();loadOverview();toast(skip?'You can change everything in Tariff & settings':'All set!')}
+  $('#wl').classList.add('hide');await loadSettings();loadOverview();toast(skip?'You can change everything in Tariff and Settings':'All set!')}
 $('#wlNext').onclick=async()=>{
   if($('#wl').classList.contains('only')){const m=pkValid();if(m)return toast(m);
     if(await pkSave()){await api('/api/settings',{household_other_kwh:parseFloat($('#wlHouse').value)||0});
@@ -812,7 +843,15 @@ document.addEventListener('keydown',e=>{if($('#wl').classList.contains('hide'))r
   if(e.key==='Escape'&&$('#wl').classList.contains('only')){$('#wl').classList.add('hide');return}
   if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#wlNext').click()}});
 // ---------- start ----------
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawLive();if(OV)loadOverview()});
+// ---------- theme ----------
+const DARKQ=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(t){t=['light','dark'].includes(t)?t:'system';try{localStorage.setItem('kw-theme',t)}catch(e){}
+  document.documentElement.dataset.theme=(t==='dark'||(t==='system'&&DARKQ.matches))?'dark':'light';
+  $$('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.theme===t))}
+function redraw(){drawLive();if(OV)loadOverview();if(!$('#pcs').classList.contains('hide'))loadPCs()}
+$$('#themeSeg button').forEach(b=>b.onclick=async()=>{applyTheme(b.dataset.theme);redraw();
+  const r=await api('/api/settings',{theme:b.dataset.theme});S=r.settings});
+DARKQ.addEventListener('change',()=>{applyTheme(S&&S.theme);redraw()});
 addEventListener('resize',()=>{drawLive();if(OV)loadOverview()});
 loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate();
   const t=document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);if(t)t.click()});

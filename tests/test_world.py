@@ -52,3 +52,19 @@ def test_co2_intensity():
     assert world.co2_intensity({"country": "IN"}) == (710.0, "India grid average")
     assert world.co2_intensity({"country": "FR", "co2_g_per_kwh": 25})[0] == 25.0
     assert world.co2_intensity({"country": "", "tariff_preset": "US-CA"})[0] == 370.0
+
+
+def test_every_country_has_a_choice_and_valid_presets():
+    from kilowatcher import tariffs, world
+    for c in world.COUNTRIES:
+        assert c in world.CO2_G_PER_KWH, c
+        assert c in world.REGIONS or (c, "") in world.PROVIDERS, c
+        for r in world.REGIONS.get(c, {}):
+            assert (c, r) in world.PROVIDERS, (c, r)
+    for (c, r), lst in world.PROVIDERS.items():
+        ids = [p[0] for p in lst]
+        assert len(ids) == len(set(ids)), (c, r)
+        for pid, _, preset in lst:
+            assert preset is None or preset in tariffs.PRESETS, preset
+            t, _ = world.build_tariff(c, r, pid)
+            assert t["slabs"][-1][1] > 0

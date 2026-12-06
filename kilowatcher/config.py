@@ -76,6 +76,7 @@ DEFAULTS: dict = {
     "google_client_secret": "",
     "auto_update": True,          # install signed updates automatically
     "onboarded": False,           # finished (or skipped) the welcome screen
+    "theme": "system",            # system | light | dark
     # --- AI token calculator (beta) ---
     "claude_projects_dir": str(Path.home() / ".claude" / "projects"),
     "usd_to_local": 88.0,

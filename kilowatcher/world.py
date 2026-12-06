@@ -202,6 +202,202 @@ PROVIDERS: dict[tuple[str, str], list[tuple]] = {
     ("CN", ""): [("cn-tiered", "Residential tiered rate", "CN")],
 }
 
+# ---------------------------------------------------------------------------------------
+# More countries, regions and providers. Providers without a slab preset use the region's
+# or country's typical flat rate (approximate); "Use my bill" gives the exact figure.
+COUNTRIES.update({
+    "RU": ("Russia", "RUB", "₽", 6.0, 0.0),
+    "KZ": ("Kazakhstan", "KZT", "₸", 25.0, 0.0),
+    "UZ": ("Uzbekistan", "UZS", "so'm ", 800.0, 0.0),
+    "GE": ("Georgia", "GEL", "₾", 0.30, 0.0),
+    "AM": ("Armenia", "AMD", "֏", 50.0, 0.0),
+    "AZ": ("Azerbaijan", "AZN", "₼", 0.10, 0.0),
+    "MN": ("Mongolia", "MNT", "₮", 220.0, 0.0),
+    "KH": ("Cambodia", "KHR", "៛", 700.0, 0.0),
+    "JO": ("Jordan", "JOD", "JD ", 0.12, 0.0),
+    "CY": ("Cyprus", "EUR", "€", 0.30, 5.0),
+    "MT": ("Malta", "EUR", "€", 0.13, 5.0),
+    "ET": ("Ethiopia", "ETB", "Br ", 1.5, 0.0),
+    "TZ": ("Tanzania", "TZS", "TSh ", 350.0, 0.0),
+    "UG": ("Uganda", "UGX", "USh ", 750.0, 0.0),
+    "DZ": ("Algeria", "DZD", "DA ", 5.0, 0.0),
+    "TN": ("Tunisia", "TND", "DT ", 0.25, 0.0),
+    "EC": ("Ecuador", "USD", "$", 0.10, 0.0),
+    "UY": ("Uruguay", "UYU", "$U ", 8.5, 0.0),
+    "BO": ("Bolivia", "BOB", "Bs ", 0.8, 0.0),
+    "CR": ("Costa Rica", "CRC", "₡", 110.0, 0.0),
+    "PA": ("Panama", "USD", "$", 0.17, 0.0),
+    "DO": ("Dominican Republic", "DOP", "RD$", 11.0, 0.0),
+    "JM": ("Jamaica", "JMD", "J$", 60.0, 0.0),
+    "GT": ("Guatemala", "GTQ", "Q", 1.9, 0.0),
+})
+CO2_G_PER_KWH.update({
+    "RU": 360, "KZ": 640, "UZ": 450, "GE": 120, "AM": 200, "AZ": 450, "MN": 750, "KH": 450,
+    "JO": 400, "CY": 600, "MT": 400, "ET": 25, "TZ": 350, "UG": 50, "DZ": 520, "TN": 450,
+    "EC": 180, "UY": 60, "BO": 400, "CR": 30, "PA": 200, "DO": 550, "JM": 550, "GT": 300,
+})
+
+REGIONS["IN"].update({
+    "SK": ("Sikkim", 4.0), "TR": ("Tripura", 7.5), "ML": ("Meghalaya", 6.5),
+    "MN": ("Manipur", 6.5), "MZ": ("Mizoram", 6.0), "NL": ("Nagaland", 6.0),
+    "AR": ("Arunachal Pradesh", 4.5), "PY": ("Puducherry", 3.5), "LA": ("Ladakh", 4.0),
+    "AN": ("Andaman & Nicobar Islands", 6.0), "LD": ("Lakshadweep", 4.0),
+    "DH": ("Dadra & Nagar Haveli and Daman & Diu", 3.0),
+})
+REGIONS["BR"] = {k: (n, None) for k, n in [
+    ("AC", "Acre"), ("AL", "Alagoas"), ("AP", "Amapá"), ("AM", "Amazonas"), ("BA", "Bahia"),
+    ("CE", "Ceará"), ("DF", "Distrito Federal"), ("ES", "Espírito Santo"), ("GO", "Goiás"),
+    ("MA", "Maranhão"), ("MT", "Mato Grosso"), ("MS", "Mato Grosso do Sul"),
+    ("MG", "Minas Gerais"), ("PA", "Pará"), ("PB", "Paraíba"), ("PR", "Paraná"),
+    ("PE", "Pernambuco"), ("PI", "Piauí"), ("RJ", "Rio de Janeiro"),
+    ("RN", "Rio Grande do Norte"), ("RS", "Rio Grande do Sul"), ("RO", "Rondônia"),
+    ("RR", "Roraima"), ("SC", "Santa Catarina"), ("SP", "São Paulo"), ("SE", "Sergipe"),
+    ("TO", "Tocantins")]}
+
+
+def _slug(s: str) -> str:
+    return "".join(c if c.isalnum() else "-" for c in s.lower()).strip("-")
+
+
+def _provs(names: str, preset: str | None = None) -> list[tuple]:
+    """'A; B; C' -> provider tuples with ids made from the names."""
+    return [(_slug(n), n.strip(), preset) for n in names.split(";") if n.strip()]
+
+
+_MORE = {
+    # India
+    ("IN", "AP"): "APSPDCL; APEPDCL; APCPDCL",
+    ("IN", "RJ"): "Jaipur Vidyut (JVVNL); Ajmer Vidyut (AVVNL); Jodhpur Vidyut (JdVVNL)",
+    ("IN", "MP"): "MP Madhya Kshetra (Bhopal); MP Paschim Kshetra (Indore); MP Purv Kshetra (Jabalpur)",
+    ("IN", "PB"): "PSPCL", ("IN", "HR"): "UHBVN; DHBVN",
+    ("IN", "BR"): "South Bihar (SBPDCL); North Bihar (NBPDCL)",
+    ("IN", "OD"): "TP Central Odisha (TPCODL); TP Southern Odisha (TPSODL); TP Western Odisha (TPWODL); TP Northern Odisha (TPNODL)",
+    ("IN", "JH"): "JBVNL", ("IN", "CT"): "CSPDCL", ("IN", "AS"): "APDCL",
+    ("IN", "GA"): "Goa Electricity Department", ("IN", "HP"): "HPSEBL", ("IN", "UK"): "UPCL",
+    ("IN", "JK"): "JPDCL (Jammu); KPDCL (Kashmir)", ("IN", "CH"): "Chandigarh Power Distribution",
+    ("IN", "SK"): "Sikkim Power Department", ("IN", "TR"): "TSECL", ("IN", "ML"): "MePDCL",
+    ("IN", "MN"): "MSPDCL", ("IN", "MZ"): "Mizoram Power & Electricity Department",
+    ("IN", "NL"): "Nagaland Power Department", ("IN", "AR"): "Arunachal Power Department",
+    ("IN", "PY"): "Puducherry Electricity Department", ("IN", "LA"): "Ladakh Power Development Department",
+    ("IN", "AN"): "Andaman Electricity Department", ("IN", "LD"): "Lakshadweep Electricity Department",
+    ("IN", "DH"): "DNH and DD Power Distribution (Torrent)",
+    # United States: main utilities per state (state average rate)
+    ("US", "AL"): "Alabama Power", ("US", "AK"): "Chugach Electric; Golden Valley Electric",
+    ("US", "AZ"): "APS; SRP; Tucson Electric Power", ("US", "AR"): "Entergy Arkansas; SWEPCO",
+    ("US", "CO"): "Xcel Energy; Colorado Springs Utilities", ("US", "CT"): "Eversource; United Illuminating",
+    ("US", "DE"): "Delmarva Power", ("US", "DC"): "Pepco",
+    ("US", "FL"): "Florida Power & Light; Duke Energy Florida; Tampa Electric",
+    ("US", "GA"): "Georgia Power", ("US", "HI"): "Hawaiian Electric", ("US", "ID"): "Idaho Power",
+    ("US", "IL"): "ComEd; Ameren Illinois", ("US", "IN"): "Duke Energy Indiana; AES Indiana; NIPSCO",
+    ("US", "IA"): "MidAmerican Energy; Alliant Energy", ("US", "KS"): "Evergy",
+    ("US", "KY"): "LG&E and KU; Kentucky Power", ("US", "LA"): "Entergy Louisiana; Cleco",
+    ("US", "ME"): "Central Maine Power; Versant Power", ("US", "MD"): "BGE; Pepco; Delmarva Power",
+    ("US", "MA"): "Eversource; National Grid", ("US", "MI"): "DTE Energy; Consumers Energy",
+    ("US", "MN"): "Xcel Energy; Minnesota Power", ("US", "MS"): "Mississippi Power; Entergy Mississippi",
+    ("US", "MO"): "Ameren Missouri; Evergy", ("US", "MT"): "NorthWestern Energy",
+    ("US", "NE"): "OPPD; NPPD; Lincoln Electric System", ("US", "NV"): "NV Energy",
+    ("US", "NH"): "Eversource; Unitil", ("US", "NJ"): "PSE&G; JCP&L; Atlantic City Electric",
+    ("US", "NM"): "PNM; El Paso Electric", ("US", "NY"): "Con Edison; National Grid; PSEG Long Island; NYSEG",
+    ("US", "NC"): "Duke Energy Carolinas; Duke Energy Progress", ("US", "ND"): "Xcel Energy; MDU",
+    ("US", "OH"): "AEP Ohio; Duke Energy Ohio; FirstEnergy", ("US", "OK"): "OG&E; PSO",
+    ("US", "OR"): "Portland General Electric; Pacific Power", ("US", "PA"): "PECO; PPL; Duquesne Light",
+    ("US", "RI"): "Rhode Island Energy", ("US", "SC"): "Dominion Energy SC; Duke Energy; Santee Cooper",
+    ("US", "SD"): "Black Hills Energy; Xcel Energy", ("US", "TN"): "TVA local power company",
+    ("US", "TX"): "Retail provider (ERCOT); Austin Energy; CPS Energy",
+    ("US", "UT"): "Rocky Mountain Power", ("US", "VT"): "Green Mountain Power",
+    ("US", "VA"): "Dominion Energy; Appalachian Power", ("US", "WA"): "Puget Sound Energy; Seattle City Light",
+    ("US", "WV"): "Appalachian Power; Mon Power", ("US", "WI"): "We Energies; WPS; Alliant Energy",
+    ("US", "WY"): "Rocky Mountain Power",
+    # Canada
+    ("CA", "AB"): "ENMAX; EPCOR; Direct Energy", ("CA", "BC"): "BC Hydro; FortisBC",
+    ("CA", "MB"): "Manitoba Hydro", ("CA", "NB"): "NB Power", ("CA", "NL"): "Newfoundland Power",
+    ("CA", "NS"): "Nova Scotia Power", ("CA", "PE"): "Maritime Electric",
+    ("CA", "QC"): "Hydro-Québec", ("CA", "SK"): "SaskPower",
+    # Australia
+    ("AU", "NSW"): "AGL; Origin Energy; EnergyAustralia; Red Energy",
+    ("AU", "VIC"): "AGL; Origin Energy; EnergyAustralia; Red Energy",
+    ("AU", "QLD"): "Origin Energy; AGL; Alinta Energy; Ergon (regional)",
+    ("AU", "SA"): "AGL; Origin Energy; EnergyAustralia", ("AU", "WA"): "Synergy; Horizon Power",
+    ("AU", "TAS"): "Aurora Energy", ("AU", "ACT"): "ActewAGL", ("AU", "NT"): "Jacana Energy",
+    # United Kingdom
+    ("GB", "NIR"): "Power NI; SSE Airtricity; Budget Energy",
+    # Brazil: main distributor per state
+    ("BR", "AC"): "Energisa Acre", ("BR", "AL"): "Equatorial Alagoas", ("BR", "AP"): "CEA Equatorial",
+    ("BR", "AM"): "Amazonas Energia", ("BR", "BA"): "Neoenergia Coelba", ("BR", "CE"): "Enel Ceará",
+    ("BR", "DF"): "Neoenergia Brasília", ("BR", "ES"): "EDP Espírito Santo",
+    ("BR", "GO"): "Equatorial Goiás", ("BR", "MA"): "Equatorial Maranhão",
+    ("BR", "MT"): "Energisa Mato Grosso", ("BR", "MS"): "Energisa Mato Grosso do Sul",
+    ("BR", "MG"): "Cemig", ("BR", "PA"): "Equatorial Pará", ("BR", "PB"): "Energisa Paraíba",
+    ("BR", "PR"): "Copel", ("BR", "PE"): "Neoenergia Pernambuco", ("BR", "PI"): "Equatorial Piauí",
+    ("BR", "RJ"): "Light; Enel Rio", ("BR", "RN"): "Neoenergia Cosern",
+    ("BR", "RS"): "CEEE Equatorial; RGE", ("BR", "RO"): "Energisa Rondônia",
+    ("BR", "RR"): "Roraima Energia", ("BR", "SC"): "Celesc", ("BR", "SP"): "Enel São Paulo; CPFL Paulista; Elektro; EDP São Paulo",
+    ("BR", "SE"): "Energisa Sergipe", ("BR", "TO"): "Energisa Tocantins",
+    # Asia
+    ("PK", ""): "LESCO (Lahore); K-Electric (Karachi); IESCO (Islamabad); FESCO (Faisalabad); GEPCO (Gujranwala); MEPCO (Multan); PESCO (Peshawar); HESCO (Hyderabad); SEPCO (Sukkur); QESCO (Quetta)",
+    ("BD", ""): "BPDB; Palli Bidyut (BREB); DPDC; DESCO; NESCO; WZPDCL",
+    ("LK", ""): "CEB; LECO", ("NP", ""): "Nepal Electricity Authority",
+    ("KR", ""): "KEPCO", ("TW", ""): "Taipower", ("HK", ""): "CLP Power; HK Electric",
+    ("MY", ""): "TNB (Peninsular); SESB (Sabah); Sarawak Energy",
+    ("TH", ""): "MEA (Bangkok); PEA (provinces)", ("VN", ""): "EVN",
+    ("PH", ""): "Meralco; VECO; Davao Light; Electric cooperative", ("ID", ""): "PLN",
+    ("KZ", ""): "Local supplier", ("UZ", ""): "Hududiy Elektr Tarmoqlari",
+    ("GE", ""): "Telmico; Energo-Pro Georgia", ("AM", ""): "Electric Networks of Armenia",
+    ("AZ", ""): "Azerishiq", ("MN", ""): "Ulaanbaatar Electricity Distribution",
+    ("KH", ""): "Electricité du Cambodge", ("RU", ""): "Mosenergosbyt; Petroelektrosbyt; Regional supplier",
+    # Middle East
+    ("SA", ""): "Saudi Electricity Company", ("QA", ""): "Kahramaa", ("KW", ""): "MEW",
+    ("OM", ""): "Nama Supply", ("BH", ""): "EWA", ("IL", ""): "Israel Electric Corporation",
+    ("TR", ""): "Enerjisa; CK Enerji; Regional supplier", ("JO", ""): "JEPCO; IDECO; EDCO",
+    # Europe
+    ("IE", ""): "Electric Ireland; Bord Gáis Energy; SSE Airtricity; Energia",
+    ("ES", ""): "Iberdrola; Endesa; Naturgy; Repsol", ("IT", ""): "Enel Energia; A2A; Edison; Hera",
+    ("PT", ""): "EDP Comercial; Galp; Endesa", ("NL", ""): "Vattenfall; Eneco; Essent",
+    ("BE", ""): "Engie; Luminus; TotalEnergies", ("LU", ""): "Enovos; Sudstroum",
+    ("AT", ""): "Wien Energie; EVN; Verbund", ("CH", ""): "ewz; BKW; Groupe E; IWB",
+    ("DK", ""): "Andel Energi; Norlys; OK", ("SE", ""): "Vattenfall; E.ON; Fortum",
+    ("NO", ""): "Tibber; Fjordkraft; Fortum", ("FI", ""): "Helen; Fortum; Vattenfall",
+    ("IS", ""): "Orka náttúrunnar; HS Orka", ("PL", ""): "PGE; Tauron; Enea; Energa; E.ON Polska",
+    ("CZ", ""): "ČEZ; PRE; E.ON", ("SK", ""): "ZSE; SSE; VSE", ("HU", ""): "MVM",
+    ("RO", ""): "Electrica; PPC Romania; E.ON", ("BG", ""): "EVN; Energo-Pro; Electrohold",
+    ("GR", ""): "PPC; Protergia; Heron", ("HR", ""): "HEP", ("SI", ""): "GEN-I; Elektro Energija",
+    ("RS", ""): "EPS", ("EE", ""): "Eesti Energia; Elektrum", ("LV", ""): "Elektrum",
+    ("LT", ""): "Ignitis", ("UA", ""): "Yasno; Regional supplier", ("CY", ""): "EAC",
+    ("MT", ""): "Enemalta",
+    # Africa
+    ("ZA", ""): "Eskom; City Power (Johannesburg); City of Cape Town; City of Tshwane; eThekwini",
+    ("NG", ""): "Ikeja Electric; Eko DisCo; Abuja DisCo; Ibadan DisCo; Other DisCo",
+    ("KE", ""): "Kenya Power (KPLC)", ("EG", ""): "EEHC distribution company",
+    ("MA", ""): "ONEE; Lydec; Redal; Amendis", ("GH", ""): "ECG; NEDCo",
+    ("ET", ""): "Ethiopian Electric Utility", ("TZ", ""): "TANESCO", ("UG", ""): "UEDCL; Umeme",
+    ("DZ", ""): "Sonelgaz", ("TN", ""): "STEG",
+    # Americas
+    ("MX", ""): "CFE", ("AR", ""): "Edenor; Edesur; EPEC; Other distributor",
+    ("CL", ""): "Enel Chile; CGE", ("CO", ""): "Enel Colombia; EPM; Air-e",
+    ("PE", ""): "Luz del Sur; Pluz Energía (Enel)", ("EC", ""): "CNEL; Empresa Eléctrica Quito",
+    ("UY", ""): "UTE", ("BO", ""): "DELAPAZ; CRE; ELFEC", ("CR", ""): "ICE; CNFL",
+    ("PA", ""): "Naturgy (ENSA/EDEMET)", ("DO", ""): "Edesur; Edenorte; Edeeste",
+    ("JM", ""): "JPS", ("GT", ""): "EEGSA; Energuate",
+    # Oceania
+    ("NZ", ""): "Mercury; Genesis Energy; Contact Energy; Meridian",
+}
+for _k, _names in _MORE.items():
+    PROVIDERS.setdefault(_k, []).extend(_provs(_names))
+# national slab presets that apply whoever the supplier is
+for _k, _names, _preset in [
+    (("US", "CA"), "LADWP; SMUD", None),
+    (("CA", "ON"), "Hydro One; Toronto Hydro; Alectra", "CA-ON"),
+    (("JP", ""), "Kansai Electric; Chubu Electric; Tohoku Electric; Kyushu Electric; Chugoku Electric; Hokkaido Electric; Hokuriku Electric; Shikoku Electric; Okinawa Electric", None),
+    (("DE", ""), "E.ON; Vattenfall; EnBW; Stadtwerke (local utility); Other supplier", "DE"),
+    (("FR", ""), "Engie; TotalEnergies; Other supplier", "FR"),
+    (("AE", ""), "TAQA (Abu Dhabi); SEWA (Sharjah); Etihad WE", None),
+    (("SG", ""), "Open Electricity Market retailer", "SG"),
+    (("CN", ""), "State Grid; China Southern Grid", "CN"),
+]:
+    PROVIDERS.setdefault(_k, []).extend(_provs(_names, _preset))
+for _k in [k for k in PROVIDERS if k[0] == "BR" and k[1]]:
+    PROVIDERS[_k] = [(i, n, "BR") for i, n, _ in PROVIDERS[_k]]
+
 # Windows GeoName that isn't the ISO code we use
 GEO_ALIASES = {"UK": "GB"}
 

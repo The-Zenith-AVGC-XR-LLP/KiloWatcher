@@ -36,7 +36,7 @@ the bill will be at month end, and **which app is responsible**.
 |  |  |
 |---|---|
 | ⚡ **Live power** | GPU, CPU and the rest of the system in real watts, read from the hardware's own sensors. |
-| 🌍 **Works worldwide** | Pick your country, state and provider (70+ countries) or just type in your last bill for an exact rate. Slabs, fixed charges, duties and taxes, all editable. |
+| 🌍 **Works worldwide** | Pick your country, state and provider (90+ countries) or just type in your last bill for an exact rate. Slabs, fixed charges, duties and taxes, all editable. |
 | 🔍 **Cost per app** | See that `python.exe (train.py)` used 71% of today's energy and what it cost, down to the script name. |
 | 🌱 **CO₂ footprint** | The CO₂ your PC's electricity puts out, per day, month and app, from your country's grid (or your supplier's own figure). The PC emits nothing itself; the power stations do. |
 | 🖥️ **All your PCs** | Home, office, studio: one combined view through your Google account, or over your local network with no account. |
@@ -115,7 +115,7 @@ your slabs on the total.
 
 * On first run Kilowatcher picks a preset from your Windows region and asks
   "Is this your electricity tariff?" until you confirm or change it.
-* **Country & provider picker**: 70+ countries with flags, plus states/provinces for India,
+* **Country & provider picker**: 90+ countries with flags, plus states/provinces for India,
   the US, Canada, Australia and the UK, and providers such as MSEDCL, BSES, BESCOM, Torrent,
   PG&E, TEPCO and DEWA. **Use my bill** turns your bill total and units into an exact rate.
 * **Detailed presets**: Indian state tariffs, including **Maharashtra MSEDCL** LT-I residential

@@ -39,7 +39,7 @@ Kilowatcher shows what your PC really costs to run, in your own currency, on you
 • Your real bill: today, this month and the month-end projection, using your home or office tariff, slabs and taxes included.
 • Cost per app: see which game, render or script used the power, and what it cost.
 • CO₂ footprint: the CO₂ your PC's electricity puts out, per day, month and app, based on your country's power grid.
-• Works worldwide: pick your country, state and provider from 70+ countries, or enter your last bill for an exact rate.
+• Works worldwide: pick your country, state and provider from 90+ countries, or enter your last bill for an exact rate.
 • All your PCs: see home, office and studio PCs in one view, over your network or through your own Google account.
 • AI token costs (beta): estimate what your Claude Code usage would cost at API prices.
 
@@ -54,7 +54,7 @@ Today's and this month's electricity cost
 Month-end bill projection
 Energy and cost per app
 CO₂ footprint per day, month and app
-70+ countries, regions and providers
+90+ countries, regions and providers
 Exact rate from your own bill
 Several PCs in one view
 Light and dark themes
