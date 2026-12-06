@@ -210,3 +210,15 @@ def test_forget_refuses_own_and_bad_ids(monkeypatch):
     s.pcs = {}
     assert not s.forget(cloud.machine_id())
     assert not s.forget("../etc")
+
+
+def test_leftover_copy_of_this_pc():
+    from kilowatcher.cloud import is_leftover_of
+    me = {"id_kind": "stable", "name": "R4NG3", "gpu": "RTX 4060 Laptop GPU"}
+    old = {"name": "r4ng3", "gpu": "RTX 4060 Laptop GPU", "updated": 1000}
+    assert is_leftover_of(old, me, now=1000 + 11 * 60)
+    assert not is_leftover_of(old, me, now=1000 + 5 * 60)                 # still updating
+    assert not is_leftover_of({**old, "id_kind": "stable"}, me, now=99999)  # a real PC
+    assert not is_leftover_of({**old, "name": "TZ_SERVER"}, me, now=99999)
+    assert not is_leftover_of({**old, "gpu": "RTX 5090"}, me, now=99999)
+    assert not is_leftover_of(old, {**me, "id_kind": "random"}, now=99999)

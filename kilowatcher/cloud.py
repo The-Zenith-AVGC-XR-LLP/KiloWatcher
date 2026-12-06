@@ -343,7 +343,8 @@ def my_payload(sampler) -> dict:
     now = ov.get("now") or {}
     return {
         "app": "kilowatcher", "schema": 1, "version": __version__,
-        "machine_id": machine_id(), "name": s["pc_name"], "updated": time.time(),
+        "machine_id": machine_id(), "id_kind": "stable" if stable_id() else "random",
+        "name": s["pc_name"], "updated": time.time(),
         "now": {k: now.get(k) for k in ("total_w", "gpu_w", "cpu_w", "base_w")},
         "gpu": ", ".join(now.get("gpu_names") or []) or None,
         "today": ov["today"], "month": ov["month"], "projection": ov["projection"],
@@ -352,6 +353,23 @@ def my_payload(sampler) -> dict:
         "top_apps": [{"app": a["app"], "kwh": a["kwh"]}
                      for a in report.apps(sampler, "today")["rows"][:5]],
     }
+
+
+LEFTOVER_AFTER_S = 10 * 60
+
+
+def is_leftover_of(other: dict, me: dict, now: float | None = None) -> bool:
+    """True if `other` is an old copy of this same PC: written by a version from before
+    PC ids survived reinstalls, with this PC's name and graphics card, and no longer
+    updating. A real PC that happens to match keeps syncing, so it's never removed."""
+    if me.get("id_kind") != "stable" or other.get("id_kind") == "stable":
+        return False
+    if (other.get("name") or "").strip().lower() != (me.get("name") or "").strip().lower():
+        return False
+    if (other.get("gpu") or "") != (me.get("gpu") or ""):
+        return False
+    age = (now or time.time()) - float(other.get("updated") or 0)
+    return age > LEFTOVER_AFTER_S
 
 
 class CloudSync:
@@ -375,8 +393,8 @@ class CloudSync:
         files = self.drive.list()
         mine = [f for f in files if f["name"] == f"{FILE_PREFIX}{mid}.json"]
         self._my_file_id = mine[0]["id"] if mine else None
-        self._my_file_id = self.drive.upload(f"{FILE_PREFIX}{mid}.json",
-                                             my_payload(self.sampler), self._my_file_id)
+        me = my_payload(self.sampler)
+        self._my_file_id = self.drive.upload(f"{FILE_PREFIX}{mid}.json", me, self._my_file_id)
         retired = {f"{FILE_PREFIX}{r}.json" for r in config.load().get("retired_machine_ids") or []}
         if retired:  # this PC's own files from before it had a stable id
             for f in files:
@@ -394,6 +412,13 @@ class CloudSync:
                 log.warning("could not read %s: %s", f["name"], e)
                 continue
             if d.get("app") != "kilowatcher" or d.get("machine_id") == mid:
+                continue
+            if is_leftover_of(d, me):
+                log.info("removing leftover copy of this PC from Drive: %s", f["name"])
+                try:
+                    self.drive.delete(f["id"])
+                except Exception as e:  # noqa: BLE001
+                    log.warning("could not remove %s: %s", f["name"], e)
                 continue
             seen[d["machine_id"]] = d
             for day in d.get("daily", [])[-60:]:  # keep history locally too
