@@ -23,3 +23,17 @@ def test_cpu_names():
     assert detect.cpu_power("AMD Ryzen 5 7600", 6, False)[0] == 65.0
     assert detect.cpu_power("13th Gen Intel(R) Core(TM) i9-13900HX", 24, True)[0] == 55.0
     assert detect.cpu_power("Intel(R) Core(TM) i5-1235U", 10, True)[0] == 15.0
+
+
+def test_gpu_classes():
+    c = detect.classify_gpu
+    assert c("NVIDIA GeForce RTX 5090", "PCI\\VEN_10DE&DEV_2B85") == "measured"
+    assert c("Intel(R) UHD Graphics 770", "PCI\\VEN_8086&DEV_A780") == "integrated"
+    assert c("Intel(R) Arc(TM) Graphics", "PCI\\VEN_8086&DEV_7D55") == "integrated"
+    assert c("Intel(R) Arc(TM) B580 Graphics", "PCI\\VEN_8086&DEV_E20B") == "unmeasured"
+    assert c("AMD Radeon RX 7900 XTX", "PCI\\VEN_1002&DEV_744C") == "unmeasured"
+    assert c("AMD Radeon(TM) Graphics", "PCI\\VEN_1002&DEV_164E") == "integrated"
+    assert c("Parsec Virtual Display Adapter", "ROOT\\DISPLAY\\0000") is None
+    e = detect.estimate({"chassis": [3], "ram": 2, "cpu": "AMD Ryzen 7 7700X",
+                         "gpus": [{"name": "AMD Radeon RX 7800 XT", "pnp": "PCI\\VEN_1002&DEV_747E"}]})
+    assert any("RX 7800 XT" in p["name"] and p["w"] == 15 for p in e["parts"])

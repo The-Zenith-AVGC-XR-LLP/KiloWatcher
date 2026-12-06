@@ -25,6 +25,8 @@ $c=Get-CimInstance Win32_Processor|Select-Object -First 1
  ram=@(Get-CimInstance Win32_PhysicalMemory).Count
  disks=@(Get-CimInstance -Namespace root/Microsoft/Windows/Storage MSFT_PhysicalDisk|
    ForEach-Object{[pscustomobject]@{media=[int]$_.MediaType;bus=[int]$_.BusType}})
+ gpus=@(Get-CimInstance Win32_VideoController|
+   ForEach-Object{[pscustomobject]@{name=[string]$_.Name;pnp=[string]$_.PNPDeviceID}})
  monitors=@(Get-CimInstance -Namespace root/wmi WmiMonitorConnectionParams|
    ForEach-Object{[int64]$_.VideoOutputTechnology})
 }|ConvertTo-Json -Compress -Depth 4
@@ -71,6 +73,21 @@ def cpu_power(name: str, cores: int, laptop: bool) -> tuple[float, float]:
     return tdp, idle
 
 
+def classify_gpu(name: str, pnp: str) -> str | None:
+    """'measured' (NVIDIA, read live by nvidia-smi), 'integrated' (inside the CPU, so in
+    the CPU reading), 'unmeasured' (a discrete AMD/Intel card), or None (virtual adapter)."""
+    pnp, n = (pnp or "").upper(), (name or "").upper()
+    if not pnp.startswith("PCI\\"):
+        return None  # remote-desktop, virtual-display and basic-display drivers
+    if "VEN_10DE" in pnp:
+        return "measured"
+    if "VEN_1002" in pnp:
+        return "unmeasured" if re.search(r"RADEON\s*(\(TM\)\s*)?(RX|PRO|VII)", n) else "integrated"
+    if "VEN_8086" in pnp:
+        return "unmeasured" if re.search(r"ARC.*\b[AB]\d{3}", n) else "integrated"
+    return "unmeasured"
+
+
 def estimate(hw: dict) -> dict:
     """Power-model settings plus a readable breakdown of the baseline."""
     chassis = {int(c) for c in (hw.get("chassis") or []) if str(c).lstrip("-").isdigit()}
@@ -106,8 +123,17 @@ def estimate(hw: dict) -> dict:
         parts.append(("Built-in screen", 5.0))
     if external:
         parts.append((f"Monitor × {external} (typical 24–27\")", 25.0 * external))
+    gpus = []
+    for g in hw.get("gpus") or []:
+        how = classify_gpu(g.get("name", ""), g.get("pnp", ""))
+        if not how:
+            continue
+        gpus.append({"name": (g.get("name") or "").strip(), "how": how})
+        if how == "unmeasured":  # its idle draw at least; load can't be read for this card
+            parts.append((f"{gpus[-1]['name']} (idle, not measured live)", 5.0 if laptop else 15.0))
     tdp, idle = cpu_power(hw.get("cpu", ""), int(hw.get("cores") or 0), laptop)
     return {
+        "gpus": gpus,
         "baseline_w": round(sum(w for _, w in parts)),
         "psu_efficiency_pct": 88.0 if laptop else 90.0,
         "cpu_tdp_w": tdp, "cpu_idle_w": idle,

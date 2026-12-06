@@ -639,8 +639,11 @@ function renderPower(){const auto=!!S.power_auto,d=S.power_detected||{};$('#pwAu
   PWK.forEach(k=>$('#s_'+k).disabled=auto);
   const e=$('#pwInfo');e.classList.toggle('hide',!auto);if(!auto)return;
   e.innerHTML=d.parts?`Detected a <b>${esc(d.kind)}</b>${d.cpu?' with '+esc(d.cpu):''}. Baseline ${d.baseline_w} W = `+
-    d.parts.map(p=>`${esc(p.name)} ${Math.round(p.w)} W`).join(' + ')+
-    '. These are typical figures; turn automatic off to enter your own (for example from a plug-in power meter).':'Detecting…';
+    d.parts.map(p=>`${esc(p.name)} ${Math.round(p.w)} W`).join(' + ')+'.'+
+    (d.gpus||[]).map(g=>`<br><b>${esc(g.name)}</b>: `+({measured:'measured live from the card itself (shown as GPU on Overview), so it isn\'t part of the baseline',
+      integrated:'built into the processor, so it\'s included in the CPU reading',
+      unmeasured:'Kilowatcher can\'t read this card\'s power live, so only its typical idle draw is in the baseline; gaming or rendering load isn\'t counted'})[g.how]).join('')+
+    '<br>These are typical figures; turn automatic off to enter your own (for example from a plug-in power meter).':'Detecting…';
   if(!d.parts)setTimeout(loadSettings,3000)}  // the first detection runs at start-up
 async function detectPower(){$('#pwInfo').classList.remove('hide');$('#pwInfo').textContent='Detecting…';
   const r=await api('/api/power/detect',{});S=r.settings;fillForm();if(r.error)toast(r.error);else toast('Power model updated')}
