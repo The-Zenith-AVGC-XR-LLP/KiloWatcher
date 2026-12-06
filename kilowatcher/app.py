@@ -136,6 +136,8 @@ def main(argv=None):
             w.show()
             w.restore()
             ui["visible"] = True
+            if ui.get("updater"):
+                ui["updater"].check_soon()
 
     def shutdown():
         if done.is_set():
@@ -155,6 +157,7 @@ def main(argv=None):
             ui["window"].destroy()
 
     upd = updater.Updater(on_restart=shutdown, window_visible=lambda: ui["visible"])
+    ui["updater"] = upd
     httpd = server.serve(sampler, on_show=show, ctx={
         "share": share, "poller": poller, "cloud": sync, "updater": upd, "quit": shutdown})
     log.info("Kilowatcher %s running (data: %s)", __version__, config.DATA_DIR)

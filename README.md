@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/Kilowatcher.exe">
-    <img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Kilowatcher.exe-f47230?style=for-the-badge">
+  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/KilowatcherSetup.exe">
+    <img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-KilowatcherSetup.exe-f47230?style=for-the-badge">
   </a>
 </p>
 
@@ -59,7 +59,7 @@ the bill will be at month end, and **which app is responsible**.
 
 ## Get started in a minute
 
-1. **[Download `Kilowatcher.exe`](https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/Kilowatcher.exe)**. No admin rights, no Python, nothing else to install.
+1. **[Download `KilowatcherSetup.exe`](https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/KilowatcherSetup.exe)**. No admin rights, no Python, nothing else to install.
 2. Double-click it. If Windows SmartScreen appears, click **More info → Run anyway**
    (the app isn't code-signed yet).
 3. Answer three quick questions: a name for the PC, your electricity tariff and whether it

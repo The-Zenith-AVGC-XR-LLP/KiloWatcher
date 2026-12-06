@@ -31,7 +31,8 @@ from pathlib import Path
 from . import __version__, config
 
 log = logging.getLogger("kilowatcher.updater")
-CHECK_EVERY_S = 24 * 3600
+CHECK_EVERY_S = 3600       # look for a new release every hour
+RECHECK_ON_OPEN_S = 15 * 60  # and when the window opens, if the last look is older
 FIRST_CHECK_S = 120
 
 
@@ -258,6 +259,11 @@ class Updater:
             self.check()
             self._wake.wait(CHECK_EVERY_S)
             self._wake.clear()
+
+    def check_soon(self) -> None:
+        """Window opened: look for an update if the last look is a while ago."""
+        if self.last_check is None or time.time() - self.last_check > RECHECK_ON_OPEN_S:
+            self._wake.set()
 
     def stop(self):
         self._stop.set()

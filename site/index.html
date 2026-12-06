@@ -167,7 +167,7 @@ footer a{color:var(--ink-2)}
   <h1>See what your PC<br><span>costs to run.</span></h1>
   <p class="lead">Live watts, kWh, cost and CO₂, app by app. Set it up with your <b>home or office electricity bill</b> and see exactly what your PC adds to it. Free for Windows.</p>
   <div class="cta">
-    <a class="btn primary" id="dl" href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/Kilowatcher.exe">
+    <a class="btn primary" id="dl" href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/KilowatcherSetup.exe">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zm0 13 7 1v-7H3zm8 1.1L21 21v-8.5H11zM11 4.4V11.5h10V3z"/></svg>
       Download for Windows</a>
     <a class="btn star" href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher" rel="noopener">
@@ -215,7 +215,7 @@ footer a{color:var(--ink-2)}
   <h2>Up and running in a minute</h2>
   <p class="sub">No admin rights, no Python, nothing else to install.</p>
   <div class="steps">
-    <div class="card"><h3>Download</h3><p>Click <b>Download for Windows</b> above to get <code>Kilowatcher.exe</code>.</p></div>
+    <div class="card"><h3>Download</h3><p>Click <b>Download for Windows</b> above to get <code>KilowatcherSetup.exe</code>.</p></div>
     <div class="card"><h3>Open it</h3><p>Double-click it. If Windows SmartScreen appears, click <b>More info → Run anyway</b>.</p></div>
     <div class="card"><h3>Pick your country</h3><p>Choose your country and electricity provider, or enter your last home or office bill. Done in 30 seconds.</p></div>
     <div class="card"><h3>Forget about it</h3><p>It lives in the tray, installs to your Start menu and keeps itself up to date.</p></div>
@@ -291,7 +291,7 @@ if (!DONATE_URL) document.getElementById("donate").classList.add("hide");
 else document.getElementById("donateBtn").href = DONATE_URL;
 fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : null).then(r => {
   if (!r) return;
-  const exe = (r.assets || []).find(a => a.name === "Kilowatcher.exe");
+  const exe = (r.assets || []).find(a => a.name === "KilowatcherSetup.exe" || a.name === "Kilowatcher.exe");
   const mb = exe ? ` · ${(exe.size / 1048576).toFixed(0)} MB` : "";
   const d = new Date(r.published_at).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"});
   document.getElementById("ver").textContent = `Version ${r.tag_name.replace(/^v/, "")} · ${d}${mb} · Windows 10 & 11 · free and open source`;
