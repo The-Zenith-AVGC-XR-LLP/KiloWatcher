@@ -172,16 +172,22 @@ def load() -> dict:
         return copy.deepcopy(_settings)
 
 
+_save_lock = threading.Lock()
+
+
 def save(new: dict) -> dict:
+    """Read-modify-write under one lock, so two threads saving different keys at the same
+    moment (cloud sync, hardware detection, the UI) can't undo each other's change."""
     global _settings
-    cur = load()
-    for k, v in new.items():
-        if k in DEFAULTS:
-            cur[k] = v
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = SETTINGS_PATH.with_suffix(".tmp")
-    tmp.write_text(json.dumps(cur, indent=2), encoding="utf-8")
-    os.replace(tmp, SETTINGS_PATH)
-    with _lock:
-        _settings = cur
-    return copy.deepcopy(cur)
+    with _save_lock:
+        cur = load()
+        for k, v in new.items():
+            if k in DEFAULTS:
+                cur[k] = v
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = SETTINGS_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cur, indent=2), encoding="utf-8")
+        os.replace(tmp, SETTINGS_PATH)
+        with _lock:
+            _settings = cur
+        return copy.deepcopy(cur)

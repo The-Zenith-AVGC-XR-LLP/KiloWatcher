@@ -96,6 +96,7 @@ input:focus,select:focus{outline:2px solid var(--s1);outline-offset:0}
 .sync-dot.bad{background:var(--crit);box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
 .spin{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
 .appviz{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:22px;align-items:center;margin-top:12px}
 .appviz.bars{grid-template-columns:1fr}.appviz.bars .alegend{display:none}
 .alegend>div{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;box-shadow:0 1px 0 var(--ring)}
@@ -639,7 +640,7 @@ function resetTitles(){$('#liveTitle').textContent='Live power (wall watts, last
   $('#nowTitle').textContent='Using power right now';$('#nowNote').textContent='CPU-time + GPU-engine share'}
 $$('#ovScope button').forEach(b=>b.onclick=()=>{OVSCOPE=b.dataset.v;try{localStorage.setItem('kw-ovscope',OVSCOPE)}catch(e){}
   $$('#ovScope button').forEach(x=>x.classList.toggle('on',x===b));resetTitles();loadOverview();loadLive()});
-setInterval(()=>{if(!$('#overview').classList.contains('hide')&&ALL())loadOvPCs()},10000);
+setInterval(()=>{if(ACTIVE()&&!$('#overview').classList.contains('hide')&&ALL())loadOvPCs()},10000);
 async function loadLive(){
   const r=await api('/api/live');LIVE=r.series;const n=r.now||{};
   if(n.total_w!=null){$('#navLive').textContent=Math.round(n.total_w)+' W now';
@@ -660,8 +661,11 @@ let SPLIT='app',CHART=(()=>{try{return localStorage.getItem('kw-appchart')||'don
 const SPECIAL={'(base system)':['▣','--base'],'(CPU idle)':['◌','--cpu'],'(GPU idle)':['◌','--gpu']};
 function appHue(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return h}
 function appIcon(label){const sp=SPECIAL[label];if(sp)return `<span class="ico" style="background:${cv(sp[1])}">${sp[0]}</span>`;
-  const exe=label.split(' (')[0],ini=(exe.replace(/\.exe$/i,'')[0]||'?').toUpperCase();
-  return `<span class="ico" style="background:hsl(${appHue(exe.toLowerCase())} 55% 46%)">${esc(ini)}<img src="/icon/${encodeURIComponent(exe.toLowerCase())}.png" alt="" onerror="this.remove()"></span>`}
+  const exe=label.split(' (')[0],ini=(exe.replace(/\.exe$/i,'')[0]||'?').toUpperCase(),k=exe.toLowerCase();
+  // icons that don't exist are remembered for a while, so the live list doesn't re-request them every 5 s
+  const img=NOICON.has(k)?'':`<img src="/icon/${encodeURIComponent(k)}.png" alt="" data-k="${esc(k)}" onerror="NOICON.add(this.dataset.k);this.remove()">`;
+  return `<span class="ico" style="background:hsl(${appHue(k)} 55% 46%)">${esc(ini)}${img}</span>`}
+const NOICON=new Set();setInterval(()=>NOICON.clear(),5*60*1000);  // retry later: icons are extracted in the background
 function appSlices(){const r=APPS;if(!r||!r.rows.length)return [];
   if(SPLIT==='part'){const s=k=>r.rows.reduce((a,x)=>a+(x[k]||0),0);
     return [['GPU',s('gpu_kwh'),cv('--gpu')],['CPU',s('cpu_kwh'),cv('--cpu')],['Rest of system',s('base_kwh'),cv('--base')]].filter(x=>x[1]>0).map(([l,v,c])=>({label:l,v,col:c}))}
@@ -695,7 +699,7 @@ segInit('appSplit','s',()=>SPLIT,v=>SPLIT=v);
 segInit('appChartType','c',()=>CHART,v=>{CHART=v;try{localStorage.setItem('kw-appchart',v)}catch(e){}});
 async function loadApps(){const r=APPS=await api('/api/apps?period='+PERIOD);SYM=r.symbol||SYM;
   $('#appRate').textContent=`${r.from}${r.to!==r.from?' → '+r.to:''} · priced at ${money(r.rate)}/kWh (this month's average) · ${Math.round(r.co2_g_per_kwh)} g CO₂/kWh`;
-  drawApps();if(ICON_RETRY){ICON_RETRY=false;setTimeout(()=>{if(!$('#apps').classList.contains('hide'))loadApps()},4000)}  // icons extract in the background
+  drawApps();if(ICON_RETRY){ICON_RETRY=false;setTimeout(()=>{NOICON.clear();if(!$('#apps').classList.contains('hide'))loadApps()},4000)}  // icons extract in the background
   const mx=Math.max(...r.rows.map(x=>x.kwh),1e-9);
   $('#appTable tbody').innerHTML=r.rows.map(x=>`<tr><td><span class="appname">${appIcon(x.app)}${esc(x.app)}</span></td><td class="n">${num(x.gpu_kwh,3)}</td><td class="n">${num(x.cpu_kwh,3)}</td><td class="n">${num(x.base_kwh,3)}</td><td class="n"><b>${num(x.kwh,3)}</b></td>
    <td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><span style="width:${100*x.kwh/mx}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></span></div><span class="pill">${x.share_pct}%</span></div></td><td class="n">${money(x.cost)}</td><td class="n">${co2(x.co2_g/1000)}</td></tr>`).join('')||'<tr><td colspan=8>No data yet.</td></tr>'}
@@ -969,9 +973,14 @@ DARKQ.addEventListener('change',()=>{applyTheme(S&&S.theme);redraw()});
 addEventListener('resize',()=>{drawLive();if(OV)loadOverview();if(APPS&&!$('#apps').classList.contains('hide'))drawApps()});
 loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate();
   const t=document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);if(t)t.click()});
-setInterval(loadUpdate,10*60*1000);
-setInterval(loadLive,5000);setInterval(()=>{if(!$('#overview').classList.contains('hide'))loadOverview()},60000);
-setInterval(()=>{if(!$('#pcs').classList.contains('hide'))loadPCs()},10000);
+setInterval(()=>{if(ACTIVE())loadUpdate()},10*60*1000);
+setInterval(()=>{if(ACTIVE())loadLive()},5000);setInterval(()=>{if(ACTIVE()&&!$('#overview').classList.contains('hide'))loadOverview()},60000);
+setInterval(()=>{if(ACTIVE()&&!$('#pcs').classList.contains('hide'))loadPCs()},10000);
+// in the tray: no polling, no animations; catch up the moment the window is opened again
+let HIDDEN=false;function ACTIVE(){return !HIDDEN&&!document.hidden}
+window.kwHidden=h=>{const was=HIDDEN;HIDDEN=!!h;document.documentElement.classList.toggle('paused',HIDDEN);
+  if(was&&!HIDDEN){loadLive();loadUpdate();const t=document.querySelector('nav button.on');if(t)t.click()}};
+document.addEventListener('visibilitychange',()=>{if(ACTIVE())loadLive()});
 </script>
 </body>
 </html>

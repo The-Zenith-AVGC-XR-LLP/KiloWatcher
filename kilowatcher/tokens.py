@@ -77,17 +77,22 @@ def scan() -> dict:
                 if size == off:
                     continue
                 project = f.relative_to(root).parts[0]
+                start = off
                 with open(f, "rb") as fh:
                     fh.seek(off)
-                    data = fh.read(size - off)
-                end = data.rfind(b"\n")
-                if end < 0:
-                    continue  # partial line still being written
-                for raw in data[: end + 1].splitlines():
-                    row = parse_line(raw.decode("utf-8", "replace"), project)
-                    if row:
-                        new_rows.append(row)
-                offsets.append((sp, size, off + end + 1))
+                    while off < size:  # 32 MB at a time, so a huge transcript never sits in memory whole
+                        data = fh.read(min(size - off, 32 << 20))
+                        end = data.rfind(b"\n")
+                        if end < 0:
+                            break  # partial line still being written (or one giant line)
+                        for raw in data[: end + 1].splitlines():
+                            row = parse_line(raw.decode("utf-8", "replace"), project)
+                            if row:
+                                new_rows.append(row)
+                        off += end + 1
+                        fh.seek(off)
+                if off != start:
+                    offsets.append((sp, size, off))
         db.executemany(
             "INSERT OR REPLACE INTO token_msgs VALUES(?,?,?,?,?,?,?,?,?)", new_rows)
         db.executemany(

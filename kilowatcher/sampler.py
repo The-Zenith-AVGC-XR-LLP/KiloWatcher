@@ -193,8 +193,16 @@ class Sampler:
         if hourly or apps:
             try:
                 db.flush_energy(hourly, apps)
-            except Exception as e:  # noqa: BLE001
-                log.exception("flush failed: %s", e)
+            except Exception as e:  # noqa: BLE001  (e.g. database briefly locked)
+                log.exception("flush failed, keeping the data for the next try: %s", e)
+                for k, v in hourly.items():
+                    acc = self._hourly.setdefault(k, [0.0, 0.0, 0.0, 0.0])
+                    for i, x in enumerate(v):
+                        acc[i] += x
+                for k, v in apps.items():
+                    acc = self._apps.setdefault(k, [0.0, 0.0, 0.0])
+                    for i, x in enumerate(v):
+                        acc[i] += x
 
     def pending(self) -> tuple[dict, dict]:
         """Not-yet-flushed energy, so the UI is always up to date."""

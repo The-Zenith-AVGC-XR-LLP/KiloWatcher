@@ -44,3 +44,39 @@ def test_icon_names():
     assert icons.exe_of("python.exe (train_bpt.py)") == "python.exe"
     assert icons.exe_of("(base system)") == ""
     assert icons.file_name("../Evil Name.exe") == ".._evil_name.exe.png"
+
+
+def test_concurrent_saves_keep_both(tmp_path, monkeypatch):
+    import threading
+    from kilowatcher import config
+    monkeypatch.setattr(config, "SETTINGS_PATH", tmp_path / "settings.json")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "_settings", None)
+    keys = ["baseline_w", "cpu_tdp_w", "cpu_idle_w", "psu_efficiency_pct"] * 5
+    ts = [threading.Thread(target=config.save, args=({k: float(i + 1)},)) for i, k in enumerate(keys)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    s = config.load()
+    # every key ends with one of the values written to it (none reset to the default)
+    for k in set(keys):
+        assert s[k] in {float(i + 1) for i, kk in enumerate(keys) if kk == k}
+
+
+def test_failed_flush_keeps_energy(monkeypatch):
+    from kilowatcher import db, sampler
+    s = sampler.Sampler.__new__(sampler.Sampler)
+    s._hourly = {"2026-12-05 10": [1.0, 2.0, 3.0, 5.0]}
+    s._apps = {("2026-12-05", "a.exe"): [1.0, 0.0, 0.0]}
+
+    def boom(*a):
+        raise RuntimeError("database is locked")
+    monkeypatch.setattr(db, "flush_energy", boom)
+    s.flush()
+    assert s._hourly["2026-12-05 10"] == [1.0, 2.0, 3.0, 5.0]
+    assert s._apps[("2026-12-05", "a.exe")] == [1.0, 0.0, 0.0]
+
+
+def test_gpu_engine_names():
+    from kilowatcher.sensors import PdhSensors
+    m = PdhSensors.PID_RE.search("pid_41840_luid_0x00000000_0x0000D2E3_phys_0_eng_0_engtype_3D")
+    assert m.group(1) == "41840" and m.group(2).lower() == "0x00000000_0x0000d2e3" and m.group(3) == "3D"

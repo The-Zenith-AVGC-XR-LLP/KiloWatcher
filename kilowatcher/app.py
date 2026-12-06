@@ -135,12 +135,27 @@ def main(argv=None):
     done = threading.Event()
     ui: dict = {"visible": not (a.hidden or a.headless)}
 
+    def tell_page(hidden: bool):
+        """Pause the page's polling and animations while the window is in the tray (a
+        hidden WebView otherwise keeps redrawing charts: ~10% of a CPU core for nothing)."""
+        w = ui.get("window")
+        if w is None:
+            return
+
+        def run():
+            try:
+                w.evaluate_js(f"window.kwHidden && kwHidden({'true' if hidden else 'false'})")
+            except Exception:  # noqa: BLE001  (page not loaded yet)
+                pass
+        threading.Thread(target=run, daemon=True).start()  # never block the UI thread
+
     def show():
         w = ui.get("window")
         if w is not None:
             w.show()
             w.restore()
             ui["visible"] = True
+            tell_page(False)
             if ui.get("updater"):
                 ui["updater"].check_soon()
 
@@ -184,11 +199,13 @@ def main(argv=None):
                 return True
             win.hide()  # close button sends it to the tray; Quit is in the tray menu
             ui["visible"] = False
+            tell_page(True)
             if upd.state == "ready" and config.load().get("auto_update", True):
                 threading.Thread(target=upd.install, daemon=True).start()
             return False
 
         win.events.closing += on_closing
+        win.events.loaded += lambda: tell_page(not ui["visible"])  # started hidden (--hidden)
         # from the tray the window is hidden, so a found update installs straight away
         ui["tray"] = start_tray(show, shutdown, check_updates=None if config.is_store() else (
             lambda: threading.Thread(target=upd.check, daemon=True).start()))

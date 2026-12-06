@@ -99,7 +99,7 @@ class GpuPower:
 class PdhSensors:
     """RAPL package power and per-process GPU engine utilisation via one PDH query."""
 
-    PID_RE = re.compile(r"pid_(\d+)_.*?engtype_([A-Za-z0-9]+)")
+    PID_RE = re.compile(r"pid_(\d+)_luid_(0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)_.*?engtype_([A-Za-z0-9]+)")
 
     def __init__(self):
         self.ok = False
@@ -111,6 +111,7 @@ class PdhSensors:
         self._build()
 
     def _build(self):
+        self.nv_luids = nvidia_luids()  # refreshed hourly with the counters (driver resets)
         try:
             import win32pdh
             self._pdh = win32pdh
@@ -169,9 +170,14 @@ class PdhSensors:
                 by: dict[tuple[int, str], float] = {}
                 for name, v in arr.items():
                     m = self.PID_RE.search(name)
-                    if m and v > 0:
-                        k = (int(m.group(1)), m.group(2))
-                        by[k] = by.get(k, 0.0) + v
+                    if not m or v <= 0:
+                        continue
+                    # only work on the NVIDIA card shares its measured power; apps drawing on
+                    # integrated graphics (laptops) would otherwise be charged for it
+                    if self.nv_luids and m.group(2).lower() not in self.nv_luids:
+                        continue
+                    k = (int(m.group(1)), m.group(3))
+                    by[k] = by.get(k, 0.0) + v
                 for (pid, _eng), v in by.items():  # busiest engine type per pid
                     per_pid[pid] = max(per_pid.get(pid, 0.0), min(v, 100.0))
             except Exception:
@@ -189,6 +195,55 @@ class PdhSensors:
                 pass
         self.proc_pct = procs
         return cpu_w, per_pid
+
+
+def nvidia_luids() -> set[str]:
+    """Windows adapter ids ('0xHIGH_0xLOW', as in the GPU Engine counter names) of NVIDIA
+    cards, read through DXGI. Empty if unavailable, which means: don't filter."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16), ("c", ctypes.c_uint16),
+                        ("d", ctypes.c_ubyte * 8)]
+
+        class DESC1(ctypes.Structure):
+            _fields_ = [("Description", ctypes.c_wchar * 128), ("VendorId", ctypes.c_uint),
+                        ("DeviceId", ctypes.c_uint), ("SubSysId", ctypes.c_uint),
+                        ("Revision", ctypes.c_uint), ("DedicatedVideoMemory", ctypes.c_size_t),
+                        ("DedicatedSystemMemory", ctypes.c_size_t),
+                        ("SharedSystemMemory", ctypes.c_size_t), ("LuidLow", wintypes.DWORD),
+                        ("LuidHigh", ctypes.c_long), ("Flags", ctypes.c_uint)]
+
+        def method(obj, index, *argtypes):  # COM vtable call
+            vtbl = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+            return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(vtbl[index])
+
+        iid = GUID(0x770AAE78, 0xF26F, 0x4DBA,  # IID_IDXGIFactory1
+                   (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87))
+        factory = ctypes.c_void_p()
+        if ctypes.windll.dxgi.CreateDXGIFactory1(ctypes.byref(iid), ctypes.byref(factory)) != 0:
+            return set()
+        out, i = set(), 0
+        try:
+            while i < 16:
+                adapter = ctypes.c_void_p()
+                enum = method(factory, 12, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p))
+                if enum(factory, i, ctypes.byref(adapter)) != 0:  # EnumAdapters1
+                    break
+                d = DESC1()
+                if method(adapter, 10, ctypes.POINTER(DESC1))(adapter, ctypes.byref(d)) == 0 \
+                        and d.VendorId == 0x10DE:  # GetDesc1, NVIDIA
+                    out.add(f"0x{d.LuidHigh & 0xFFFFFFFF:08x}_0x{d.LuidLow:08x}")
+                method(adapter, 2)(adapter)  # Release
+                i += 1
+        finally:
+            method(factory, 2)(factory)
+        return out
+    except Exception as e:  # noqa: BLE001
+        log.debug("DXGI adapter list unavailable: %s", e)
+        return set()
 
 
 SCRIPT_HOSTS = {"python.exe", "pythonw.exe", "python3.exe", "node.exe", "java.exe",
