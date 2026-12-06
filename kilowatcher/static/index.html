@@ -63,7 +63,7 @@ canvas{width:100%;display:block}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid)}
 th{color:var(--ink-2);font-weight:500;font-size:12px}
-td.n,th.n{text-align:right}
+td.n,th.n{text-align:right;white-space:nowrap}
 tr:hover td{background:var(--surface-2)}
 .bar{height:6px;background:var(--grid);border-radius:99px;overflow:hidden;min-width:60px}
 .bar>span{display:block;height:100%;border-radius:99px}
@@ -491,7 +491,11 @@ $$('nav button[data-tab]').forEach(b=>b.onclick=()=>{
 
 // ---------- canvas helpers ----------
 const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-function setup(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,h=+c.getAttribute('height');
+// The canvas's own height attribute is overwritten below (pixels × display scaling), so the
+// intended CSS height is kept in data-h; reading the attribute back made charts grow on every
+// redraw on laptops with 125%/150% scaling.
+function setup(c){if(!c.dataset.h)c.dataset.h=c.getAttribute('height');
+  const r=c.getBoundingClientRect(),d=devicePixelRatio||1,h=+c.dataset.h;
   c.width=r.width*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,h]}
 function nice(m){if(m<=0)return 1;const p=10**Math.floor(Math.log10(m)),f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
 function axes(x,w,h,pad,ymax,fmt,right){x.font='11px Segoe UI';x.fillStyle=cv('--ink-3');x.strokeStyle=cv('--grid');x.lineWidth=1;
