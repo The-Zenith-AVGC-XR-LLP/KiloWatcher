@@ -260,6 +260,8 @@ footer a{color:var(--ink-2)}
 </div></footer>
 
 <script>
+// Opened straight from the repo (file://): the pictures are in ../assets, not next to the page
+if (location.protocol === "file:") document.querySelectorAll('img[src^="assets/"]').forEach(i => i.src = "../" + i.getAttribute("src"));
 // Fill in the latest version and size from GitHub (falls back to the static text if offline/rate-limited).
 const REPO = "Rajwardhan-Shinde1/KiloWatcher";
 const DONATE_URL = "";  // PayPal.me link; the donate section hides itself while empty
