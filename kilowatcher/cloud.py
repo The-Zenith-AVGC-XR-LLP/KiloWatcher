@@ -95,8 +95,32 @@ def _jwt_payload(tok: str) -> dict:
 def _http(method: str, url: str, data: bytes | None = None, headers: dict | None = None,
           timeout: float = 20) -> bytes:
     req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (Google APIs only)
-        return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (Google APIs only)
+            return r.read()
+    except urllib.error.HTTPError as e:
+        raise GoogleError(e.code, _google_message(e), url) from None
+
+
+class GoogleError(RuntimeError):
+    """A Google API answered with an error; keeps Google's own explanation."""
+    def __init__(self, code: int, message: str, url: str):
+        self.code = code
+        where = "sign-in" if "oauth2" in url else "Google Drive"
+        super().__init__(f"{where} error {code}: {message}" if message else
+                         f"{where} error {code}")
+
+
+def _google_message(e: urllib.error.HTTPError) -> str:
+    """Google's explanation from an error response (never includes tokens)."""
+    try:
+        d = json.loads(e.read(4000) or b"{}")
+    except Exception:  # noqa: BLE001
+        return ""
+    err = d.get("error")
+    if isinstance(err, dict):  # Drive API style
+        return str(err.get("message") or err.get("status") or "")[:300]
+    return " – ".join(str(x) for x in (err, d.get("error_description")) if x)[:300]
 
 
 def _post_form(url: str, fields: dict) -> dict:
@@ -155,6 +179,8 @@ class Account:
         result: dict = {}
 
         class CB(BaseHTTPRequestHandler):
+            timeout = 5  # a browser's idle pre-connect must not block the real redirect
+
             def log_message(self, *a):
                 pass
 
@@ -227,7 +253,7 @@ class Account:
                 tok = _post_form(TOKEN_URL, {
                     "client_id": c[0], "client_secret": c[1],
                     "refresh_token": self._refresh_token, "grant_type": "refresh_token"})
-            except urllib.error.HTTPError as e:
+            except GoogleError as e:
                 if e.code in (400, 401):  # revoked or expired: sign in again
                     self._sign_out_local()
                     raise RuntimeError("Google access was removed; please sign in again.") from e
