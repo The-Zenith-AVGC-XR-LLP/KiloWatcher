@@ -94,6 +94,12 @@ footer a{color:var(--ink-2)}
 .zen.light{display:none}
 @media (prefers-color-scheme:dark){.zen.dark{display:none}.zen.light{display:block}}
 .hide{display:none!important}
+.priv{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));max-width:1000px;margin:0 auto}
+.priv .card{border-top:3px solid var(--green)}
+.priv .card h3::before{content:"✓ ";color:var(--green)}
+.never{max-width:1000px;margin:22px auto 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.never span{background:var(--surface);border-radius:99px;padding:7px 14px;font-size:14px;box-shadow:inset 0 0 0 1px var(--ring)}
+.never span::before{content:"✕ ";color:#e5484d;font-weight:700}
 /* ---------- motion ---------- */
 .hero::before{animation:drift 18s ease-in-out infinite alternate}
 @keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(3%,-2%) rotate(4deg)}100%{transform:translate(-3%,2%) rotate(-3deg)}}
@@ -146,7 +152,7 @@ footer a{color:var(--ink-2)}
   <a class="brand" href="#"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
   <nav class="links">
     <a class="opt" href="#features">Features</a><a class="opt" href="#install">Install</a><a class="opt" href="#faq">FAQ</a>
-    <a class="opt" href="#open-source">Open source</a><a class="opt" href="#donate">Donate</a>
+    <a class="opt" href="#privacy">Privacy</a><a class="opt" href="#open-source">Open source</a><a class="opt" href="#donate">Donate</a>
     <a href="https://github.com/Rajwardhan-Shinde1/KiloWatcher">⭐ Star on GitHub</a>
   </nav>
 </div></header>
@@ -187,7 +193,7 @@ footer a{color:var(--ink-2)}
     <div class="card"><div class="ic">🌍</div><h3>Works worldwide</h3><p>Pick your country, state and provider from 70+ countries, or type in your last bill for an exact rate in your currency.</p></div>
     <div class="card"><div class="ic">🔍</div><h3>Cost per app</h3><p>See which game, render or training script used the power, and what it cost you.</p></div>
     <div class="card"><div class="ic">🖥️</div><h3>All your PCs</h3><p>Home, office, studio: one combined view through your Google account, or on your network.</p></div>
-    <div class="card"><div class="ic">🔒</div><h3>Private by design</h3><p>Runs on your PC. No accounts needed, no tracking. Synced data stays in your own Google Drive.</p></div>
+    <div class="card"><div class="ic">🔒</div><h3>No tracking, no spying</h3><p>No analytics, no telemetry, no account. You stay anonymous and your data stays on your PC.</p></div>
     <div class="card"><div class="ic">🌱</div><h3>Your CO₂ footprint</h3><p>See the CO₂ your PC's electricity puts out, per day, month and app, using your country's power grid.</p></div>
     <div class="card"><div class="ic">🏠</div><h3>Home or office bill</h3><p>Enter the total and units from your home or office bill and Kilowatcher prices your PC at that exact rate.</p></div>
     <div class="card"><div class="ic">🪶</div><h3>Featherweight</h3><p>Uses well under 1% of your CPU and updates itself with digitally signed releases.</p></div>
@@ -216,11 +222,26 @@ footer a{color:var(--ink-2)}
   </div>
 </div></section>
 
+<section id="privacy" class="alt"><div class="wrap">
+  <h2>No tracking. No spying. You stay anonymous.</h2>
+  <p class="sub">Kilowatcher doesn't know who you are, and we never see your data. There is no server of ours that it reports to.</p>
+  <div class="priv">
+    <div class="card reveal"><h3>Your data stays on your PC</h3><p>Power, cost, CO₂ and app history are saved only in a file on your own PC.</p></div>
+    <div class="card reveal"><h3>Anonymous, no account</h3><p>No sign-up, no email, no name, no hardware ID. Just download and run it.</p></div>
+    <div class="card reveal"><h3>Zero tracking</h3><p>No analytics, no telemetry, no crash reports, no ads, no usage statistics. The only number anyone sees is GitHub's public download count.</p></div>
+    <div class="card reveal"><h3>Updates send nothing about you</h3><p>The update check just downloads the latest public release file from GitHub, like opening a web page, and checks its signature. No ID or data is sent.</p></div>
+    <div class="card reveal"><h3>Syncing is optional and yours</h3><p>Only if you choose <b>Sign in with Google</b> does a small summary go to a private folder in <b>your own</b> Google Drive. Never to us.</p></div>
+    <div class="card reveal"><h3>Check it yourself</h3><p>The full source code is public on GitHub. Anyone can read exactly what it does.</p></div>
+  </div>
+  <div class="never"><span>No analytics</span><span>No cookies on this site</span><span>No ads</span><span>No selling data</span><span>No accounts</span><span>No fingerprinting</span><span>Nothing sent to us, ever</span></div>
+  <p class="sub" style="margin:22px auto 0;font-size:14px">This website has no cookies or analytics either. It only asks GitHub's public API for the latest version number and star count.</p>
+</div></section>
+
 <section id="open-source"><div class="wrap">
   <div class="oss reveal">
     <h2>Open source. Free to use. Forever.</h2>
     <p class="sub">Every line of Kilowatcher is on GitHub under the MIT license. Use it at home or at work, read the code, fork it, improve it. No ads, no subscriptions, no tracking.</p>
-    <div class="chips"><span>📜 MIT license</span><span>🏢 Free for personal &amp; office use</span><span>🔍 Read every line</span><span>🙅 Zero tracking</span></div>
+    <div class="chips"><span>📜 MIT license</span><span>🏢 Free for personal &amp; office use</span><span>🔍 Read every line</span><span>🕶️ Anonymous, zero tracking</span></div>
     <div class="cta" style="margin:0">
       <a class="btn star" href="https://github.com/Rajwardhan-Shinde1/KiloWatcher" rel="noopener">
         <svg viewBox="0 0 24 24" fill="#f2c94c" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
@@ -239,7 +260,7 @@ footer a{color:var(--ink-2)}
   <details><summary>How accurate is it?</summary><p>GPU power comes straight from NVIDIA's sensors and CPU power from Intel's energy counters. The rest of the system uses a baseline wattage you can set. It's very close for the PC itself; a plug-in power meter is the only way to be exact at the wall.</p></details>
   <details><summary>Does it work without an NVIDIA graphics card or Intel CPU?</summary><p>Yes. Without those sensors Kilowatcher estimates power from how busy the CPU is and the wattage you set, so the numbers are rougher.</p></details>
   <details><summary>Why does Windows SmartScreen warn me?</summary><p>New apps without a paid code-signing certificate get this warning until enough people have downloaded them. Every update is still verified with Zenith's digital signature before it installs.</p></details>
-  <details><summary>Does it send my data anywhere?</summary><p>No. Everything stays on your PC. Only if you choose <b>Sign in with Google</b> does each PC save a small summary to a private folder in your own Google Drive.</p></details>
+  <details><summary>Does it track me or send my data anywhere?</summary><p>No. There is no tracking, no analytics and no account, and we never receive anything from your PC. Everything stays on your PC. Only if you choose <b>Sign in with Google</b> does each PC save a small summary to a private folder in your own Google Drive.</p></details>
   <details><summary>How do I uninstall it?</summary><p>Windows <b>Settings → Apps → Installed apps → Kilowatcher → Uninstall</b>. You can choose to keep or delete your history.</p></details>
 </div></section>
 
