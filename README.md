@@ -18,6 +18,7 @@
   <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest/download/KilowatcherSetup.exe">
     <img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-KilowatcherSetup.exe-f47230?style=for-the-badge">
   </a>
+  <img alt="Microsoft Store: coming soon" src="https://img.shields.io/badge/Microsoft%20Store-coming%20soon-0078d4?style=for-the-badge&logo=microsoft&logoColor=white">
 </p>
 
 ---
