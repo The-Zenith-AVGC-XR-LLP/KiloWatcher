@@ -41,7 +41,7 @@ the bill will be at month end, and **which app is responsible**.
 | 🌱 **CO₂ footprint** | The CO₂ your PC's electricity puts out, per day, month and app, from your country's grid (or your supplier's own figure). The PC emits nothing itself; the power stations do. |
 | 🖥️ **All your PCs** | Home, office, studio: one combined view through your Google account, or over your local network with no account. |
 | 🤖 **AI token costs** *(beta)* | Estimates the API-equivalent cost of your local Claude Code usage, per model and per project. |
-| 🔒 **Private by design** | Runs on your PC. No Zenith servers, no tracking. Synced data goes only to *your own* Google Drive. |
+| 🔒 **Private by design** | Runs on your PC; your measurements never leave it. No tracking. An anonymous install count is sent only if you say yes. Synced data goes only to *your own* Google Drive. |
 | 🔄 **Self-updating** | New versions install themselves quietly, and only if they carry Zenith's digital signature. |
 | 🪶 **Featherweight** | Samples every 5 s using about 10 ms of CPU. You won't notice it's there. |
 

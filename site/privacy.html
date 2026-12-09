@@ -20,23 +20,32 @@ p,li{color:var(--ink-2)}b{color:var(--ink)}a{color:var(--accent)}
 <body><main>
 <a class="top" href="./"><img src="assets/kilowatcher-logo.png" alt="">Kilowatcher</a>
 <h1>Privacy policy</h1>
-<p class="date">Last updated: 6 December 2026 (PC ID wording)</p>
-<p>Kilowatcher is a free, open-source Windows app made by <b>The Zenith AVGC-XR LLP</b> ("Zenith", "we"). It measures your PC's electricity use, cost and CO₂ on your own PC. This policy explains what data it handles. In short: <b>we collect nothing. There is no tracking, no analytics and no Kilowatcher server.</b></p>
+<p class="date">Last updated: 9 December 2026 (anonymous install count)</p>
+<p>Kilowatcher is a free, open-source Windows app made by <b>The Zenith AVGC-XR LLP</b> ("Zenith", "we"). It measures your PC's electricity use, cost and CO₂ on your own PC. This policy explains what data it handles. In short: <b>your measurements never leave your PC. The only thing we can receive is an anonymous install count, and only if you say yes.</b></p>
 
 <h2>Data that stays on your PC</h2>
 <p>Kilowatcher saves its measurements (watts, kWh, cost, CO₂, the names of running apps and how much energy they used) and your settings (country, tariff, PC name) in a folder on your own PC. They are never sent to us. Uninstalling lets you delete them.</p>
 <p>The optional <b>AI tokens</b> page reads only token counts and model names from Claude Code log files on your PC, never message text, and sends nothing anywhere.</p>
 
+<h2>Anonymous install count (only if you say yes)</h2>
+<p>Kilowatcher asks once whether it may count your PC as a Kilowatcher user. If you say yes, it sends this, at most once a day, to Zenith's counter (a small service on Cloudflare):</p>
+<ul>
+<li>a <b>random number</b> made by Kilowatcher on your PC the first time. It is not based on your PC, your Windows installation or you, and it is not the PC ID used for Google sync;</li>
+<li>the <b>Kilowatcher version</b>, and whether it came from our website or Microsoft Store.</li>
+</ul>
+<p>Nothing else is sent: no PC name, no measurements, no settings, no hardware details. The counter does not store your IP address. We use the count only to know how many PCs use Kilowatcher and which versions they run, and we may publish the totals. If you say no, nothing is sent. You can change your answer any time in <b>Settings → Privacy</b>; turning it off deletes the random number from your PC.</p>
+
 <h2>What we don't do</h2>
 <ul>
-<li>No analytics, telemetry, crash reports, advertising or usage statistics.</li>
-<li>No account is needed; we don't ask for your name, email or any ID.</li>
+<li>No analytics, crash reports, advertising or tracking, apart from the optional install count above.</li>
+<li>No account is needed; we don't ask for your name or email.</li>
 <li>We don't sell, share or receive any data about you.</li>
 </ul>
 
 <h2>Connections the app makes</h2>
 <ul>
 <li><b>Updates:</b> the app downloads the latest public release file from GitHub to check for updates. It sends no ID or data. As with any website visit, GitHub sees your IP address (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</li>
+<li><b>Install count (optional, only if you say yes):</b> see above.</li>
 <li><b>Local network (optional, off by default):</b> if you turn on sharing, other Kilowatcher apps on your own network can read this PC's power summary with a pairing code.</li>
 <li><b>Google sign-in (optional):</b> see below.</li>
 </ul>
@@ -55,7 +64,7 @@ p,li{color:var(--ink-2)}b{color:var(--ink)}a{color:var(--accent)}
 <p>kilowatcher.thezenithstudio.com is hosted on GitHub Pages and uses no cookies or analytics. It asks GitHub's public API for the latest version number and star count. GitHub, as the host, may log visits as described in its privacy statement.</p>
 
 <h2>Children</h2>
-<p>Kilowatcher collects no personal information from anyone, including children.</p>
+<p>Kilowatcher collects no personal information from anyone, including children. The optional install count is anonymous.</p>
 
 <h2>Changes and contact</h2>
 <p>If this policy changes, the new version will be posted here with a new date. Questions: open an issue at <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/issues">github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/issues</a> or contact us through <a href="https://www.thezenithstudio.com">thezenithstudio.com</a>.</p>

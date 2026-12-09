@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import (__version__, autostart, config, db, detect, icons, installer, lan, report,
-               tariffs, tokens, world)
+               tariffs, tokens, usage, world)
 
 log = logging.getLogger("kilowatcher.server")
 STATIC = {
@@ -24,6 +24,7 @@ STATIC = {
 LINKS = {"github": "https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher",
          "donate": "https://paypal.me/raj1920",
          "site": "https://kilowatcher.thezenithstudio.com/",
+         "privacy": "https://kilowatcher.thezenithstudio.com/privacy.html",
          "startup": "ms-settings:startupapps"}
 
 
@@ -101,7 +102,8 @@ def make_handler(sampler, on_show=None, ctx=None):
                                        "autostart": autostart.is_installed(),
                                        "installed": installer.running_installed(),
                                        "portable": installer.is_portable(),
-                                       "store": config.is_store()})
+                                       "store": config.is_store(),
+                                       "usage_available": usage.stats_url() is not None})
                 if u.path == "/api/pcs":
                     return self._json(lan.pcs_overview(sampler, ctx["poller"], ctx.get("cloud")))
                 if u.path == "/api/cloud":
@@ -144,7 +146,8 @@ def make_handler(sampler, on_show=None, ctx=None):
                     body.pop("lan_token", None)  # only changed via regenerate
                     body.pop("remotes", None)    # only changed via add/remove
                     for k in ("machine_id", "retired_machine_ids", "google_client_id",
-                              "google_client_secret", "power_detected"):
+                              "google_client_secret", "power_detected",
+                              "usage_count", "install_id", "usage_last_day"):
                         body.pop(k, None)
                     out = config.save(body)
                     if "share" in ctx:
@@ -178,6 +181,11 @@ def make_handler(sampler, on_show=None, ctx=None):
                 if p == "/api/update/check":
                     threading.Thread(target=ctx["updater"].check, daemon=True).start()
                     return self._json({"ok": True})
+                if p == "/api/usage":  # the user's yes/no to the anonymous install count
+                    out = usage.set_choice(bool(body.get("on")))
+                    if out.get("usage_count") and "usage" in ctx:
+                        ctx["usage"].poke()
+                    return self._json({"settings": out})
                 if p == "/api/update/install":
                     threading.Thread(target=ctx["updater"].install, daemon=True).start()
                     return self._json({"ok": True})

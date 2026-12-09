@@ -208,6 +208,10 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
   <span>✨ <b>Kilowatcher <span id="updBannerV"></span> is ready.</b> It installs when you close this window, or now:</span>
   <button class="btn sm" id="updNow">Restart and update</button></div>
 
+<div class="panel hide" id="usageAsk" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+  <span style="flex:1;min-width:260px"><b>Help us count Kilowatcher users?</b> We'd like to know how many PCs use Kilowatcher. Sends only a random number and the version, once a day. No PC name, measurements or personal data. <a href="#" data-open="privacy">Privacy policy</a></span>
+  <button class="btn sm" id="usageYes">Yes, count this PC</button><button class="btn ghost sm" id="usageNo">No thanks</button></div>
+
 <!-- ================= OVERVIEW ================= -->
 <section id="overview">
   <div class="row" style="justify-content:space-between;align-items:center">
@@ -390,6 +394,11 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <label style="color:var(--ink)"><input type="checkbox" id="s_auto_update">Install updates automatically (when Kilowatcher is in the tray)</label>
     <div class="note" id="upNote">Updates come from Zenith's official GitHub releases and are installed only if their digital signature checks out.</div>
   </div>
+  <div class="panel hide" id="usagePanel">
+    <h2>Privacy</h2>
+    <label style="color:var(--ink)"><input type="checkbox" id="usageBox">Count this PC as a Kilowatcher user (anonymous)</label>
+    <div class="note">Sends only a random number and the version, once a day. No PC name, measurements or personal data. <a href="#" data-open="privacy">Privacy policy</a>. Turning it off deletes the random number.</div>
+  </div>
   <div class="panel">
     <h2>Start-up</h2>
     <label style="color:var(--ink)" id="autoRow"><input type="checkbox" id="setAuto">Start Kilowatcher when I sign in to Windows (in the tray)</label>
@@ -506,6 +515,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
     <p class="lead">Kilowatcher needs to keep running to measure. It uses well under 1% of your CPU.</p>
     <label class="opt"><input type="checkbox" id="wlAuto" checked><div><b>Start with Windows</b><span>Opens in the tray when you sign in, so no hours go unmeasured.</span></div></label>
     <label class="opt"><input type="checkbox" id="wlUpd" checked><div><b>Install updates automatically</b><span>Only updates digitally signed by Zenith are installed.</span></div></label>
+    <label class="opt" id="wlUsageRow"><input type="checkbox" id="wlUsage" checked><div><b>Count this PC as a Kilowatcher user</b><span>Anonymous: a random number and the version, once a day. No PC name, measurements or personal data.</span></div></label>
     <div class="ok hide" id="wlStore">✓ Installed from Microsoft Store. It starts with Windows and updates through the Store; switch start-up on or off in <a href="#" data-open="startup">Windows Settings → Apps → Startup</a>.</div>
     <div class="ok hide" id="wlInst">✓ Installed for your Windows account – find it in the Start menu; remove it any time from Settings → Apps.</div>
    </div>
@@ -713,8 +723,15 @@ function fillForm(){const t=S.tariff;
   $('#slabTable tbody').innerHTML=t.slabs.map(slabRow).join('');
   $$('[id^=s_]').forEach(e=>{const k=e.id.slice(2);if(e.type==='checkbox')e.checked=!!S[k];else e.value=S[k]??''});
   $('#priceTable tbody').innerHTML=Object.entries(S.model_prices).map(([k,v])=>priceRow(k,v)).join('');renderPower()}
-let WL_SHOWN=false;
+let WL_SHOWN=false,USAGE_OK=false;
+function showUsage(){$('#usagePanel').classList.toggle('hide',!USAGE_OK);$('#usageBox').checked=S.usage_count===true;
+  $('#usageAsk').classList.toggle('hide',!(USAGE_OK&&S.onboarded&&S.usage_count==null))}
+async function setUsage(on){const r=await api('/api/usage',{on});if(r&&r.settings)S=r.settings;showUsage();
+  toast(on?'Thanks! This PC is counted anonymously':'This PC won\'t be counted')}
+$('#usageYes').onclick=()=>setUsage(true);$('#usageNo').onclick=()=>setUsage(false);
+$('#usageBox').onchange=e=>setUsage(e.target.checked);
 async function loadSettings(){const r=await api('/api/settings');S=r.settings;applyTheme(S.theme);
+  USAGE_OK=!!r.usage_available;showUsage();
   $('#setAuto').checked=!!r.autostart;$('#setAuto').disabled=!!r.store;
   $('#autoNote').innerHTML=r.store?'Installed from Microsoft Store: turn start-up on or off in <a href="#" data-open="startup">Windows Settings → Apps → Startup</a>.'
     :'Kilowatcher keeps measuring only while it runs, so starting it with Windows gives complete daily totals.';
@@ -930,6 +947,7 @@ async function wlOpen(r){
   $('#wlHouse').value=S.household_other_kwh||'';
   $('#wlAuto').checked=r.portable?!!r.autostart:true;$('#wlUpd').checked=S.auto_update!==false;
   $('#wlInst').classList.toggle('hide',!r.installed);
+  $('#wlUsageRow').classList.toggle('hide',!r.usage_available);$('#wlUsage').checked=S.usage_count!==false;
   $('#wlStore').classList.toggle('hide',!r.store);$('#wlAuto').closest('label').classList.toggle('hide',!!r.store);$('#wlUpd').closest('label').classList.toggle('hide',!!r.store);
   const c=await api('/api/cloud');$('#wlG').classList.toggle('hide',!c.available);
   wlGo(0);$('#wl').classList.remove('hide');setTimeout(()=>$('#wlName').focus(),50)}
@@ -939,6 +957,7 @@ async function wlFinish(skip){
     await api('/api/autostart',{on:$('#wlAuto').checked});
     await api('/api/settings',{pc_name:$('#wlName').value.trim()||S.pc_name,household_other_kwh:parseFloat($('#wlHouse').value)||0,
       auto_update:$('#wlUpd').checked,tariff_confirmed:true,onboarded:true});
+    if(USAGE_OK)await api('/api/usage',{on:$('#wlUsage').checked});
   }else await api('/api/settings',{onboarded:true});
   $('#wl').classList.add('hide');await loadSettings();loadOverview();toast(skip?'You can change everything in Tariff and Settings':'All set!')}
 $('#wlNext').onclick=async()=>{

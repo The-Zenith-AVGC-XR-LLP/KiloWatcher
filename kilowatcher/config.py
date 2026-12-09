@@ -77,6 +77,10 @@ DEFAULTS: dict = {
     "google_client_id": "",       # forks only; the official build bundles oauth_client.json
     "google_client_secret": "",
     "auto_update": True,          # install signed updates automatically
+    # --- anonymous install count (usage.py); nothing is sent until the user says yes ---
+    "usage_count": None,          # None = not asked yet, True = count this PC, False = don't
+    "install_id": "",             # random, made only after a yes; cleared on a no
+    "usage_last_day": "",         # local date of the last count sent
     "onboarded": False,           # finished (or skipped) the welcome screen
     "theme": "system",            # system | light | dark
     # --- AI token calculator (beta) ---

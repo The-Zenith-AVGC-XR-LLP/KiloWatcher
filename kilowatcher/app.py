@@ -170,16 +170,20 @@ def main(argv=None):
         share.stop()
         sampler.stop()
         upd.stop()
+        counter.stop()
         httpd.shutdown()
         if ui.get("tray"):
             ui["tray"].stop()
         if ui.get("window"):
             ui["window"].destroy()
 
+    from . import usage
+    counter = usage.UsagePinger()
     upd = updater.Updater(on_restart=shutdown, window_visible=lambda: ui["visible"])
     ui["updater"] = upd
     httpd = server.serve(sampler, on_show=show, ctx={
-        "share": share, "poller": poller, "cloud": sync, "updater": upd, "quit": shutdown})
+        "share": share, "poller": poller, "cloud": sync, "updater": upd, "usage": counter,
+        "quit": shutdown})
     log.info("Kilowatcher %s running (data: %s)", __version__, config.DATA_DIR)
 
     try:

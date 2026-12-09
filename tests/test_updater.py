@@ -17,13 +17,16 @@ def keypair():
     return k, pub
 
 
-def release(k, version="9.9.9", exe=b"MZ new build", tamper_exe=False):
+def release(k, version="9.9.9", exe=b"MZ new build", tamper_exe=False, asset=None):
     m = {"app": "kilowatcher", "version": version, "tag": f"v{version}",
          "sha256": hashlib.sha256(exe).hexdigest(), "size": len(exe), "notes": "faster"}
+    if asset:
+        m["asset"] = asset
     raw = json.dumps(m).encode()
     return {"/latest/download/latest.json": raw,
             "/latest/download/latest.json.sig": base64.b64encode(k.sign(raw)),
-            f"/download/v{version}/Kilowatcher.exe": exe + (b"!" if tamper_exe else b"")}
+            f"/download/v{version}/{asset or 'Kilowatcher.exe'}":
+                exe + (b"!" if tamper_exe else b"")}
 
 
 class Feed:
@@ -134,3 +137,47 @@ def test_no_release_yet(setup):
     u = make({})
     u.check()
     assert u.state == "error" and "No release" in u.error
+
+
+def test_updater_uses_its_own_release_file(setup):
+    """Updates fetch Kilowatcher-update.exe, so Kilowatcher.exe's count is people only."""
+    k, exe, make = setup
+    files = release(k, asset="Kilowatcher-update.exe")
+    assert "/download/v9.9.9/Kilowatcher.exe" not in files
+    u = make(files)
+    u.check()
+    assert u.state == "ready"
+
+
+def test_unexpected_release_file_rejected(setup):
+    k, exe, make = setup
+    for bad in ("../evil.exe", "other.exe", "Kilowatcher.exe/../x.exe", "Kilowatcher.msi"):
+        u = make(release(k, asset=bad))
+        u.check()
+        assert u.state == "error" and "unexpected" in u.error, bad
+    assert exe.read_bytes() == b"MZ old build"
+
+
+def test_release_tool_writes_both_files(tmp_path, monkeypatch):
+    import importlib.util
+    import sys
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "release_tool", Path(__file__).resolve().parent.parent / "tools" / "release.py")
+    rel = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rel)
+    k, pub = keypair()
+    key = tmp_path / "key.pem"
+    key.write_bytes(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption()))
+    monkeypatch.setattr(rel, "KEY_FILE", key)
+    exe = tmp_path / "Kilowatcher.exe"
+    exe.write_bytes(b"MZ build")
+    out = tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", ["release.py", "sign", "--exe", str(exe), "--version",
+                                      "9.9.9", "--out", str(out)])
+    rel.main()
+    assert (out / "Kilowatcher.exe").read_bytes() == (out / "Kilowatcher-update.exe").read_bytes()
+    m = updater.verify_manifest((out / "latest.json").read_bytes(),
+                                (out / "latest.json.sig").read_bytes(), pub)
+    assert m["asset"] == "Kilowatcher-update.exe"

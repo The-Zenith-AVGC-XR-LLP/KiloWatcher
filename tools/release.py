@@ -13,7 +13,9 @@
 
   python tools/release.py sign --notes "What changed"
       After build.ps1: hashes dist/Kilowatcher.exe, writes and signs latest.json into
-      release/v<version>/ and prints how to publish the GitHub release.
+      release/v<version>/ and prints how to publish the GitHub release. The exe is
+      written twice: Kilowatcher.exe for people and Kilowatcher-update.exe for the app's
+      updater, so the download count of Kilowatcher.exe counts people only.
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ PKG = ROOT / "kilowatcher"
 KEY_DIR = Path(os.environ.get("KILOWATCHER_RELEASE_KEYS",
                               Path.home() / ".kilowatcher-release"))
 KEY_FILE = KEY_DIR / "update_signing_key.pem"
+UPDATE_ASSET = "Kilowatcher-update.exe"  # what the updater downloads (see updater.py)
 
 
 def version() -> str:
@@ -97,22 +100,26 @@ def cmd_sign(a):
     manifest = {
         "app": "kilowatcher", "version": v, "tag": f"v{v}",
         "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),
-        "notes": a.notes or "", "published": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "asset": UPDATE_ASSET, "notes": a.notes or "",
+        "published": dt.datetime.now(dt.timezone.utc).isoformat(),
     }
     raw = json.dumps(manifest, indent=2).encode()
     out = Path(a.out) if a.out else ROOT / "release" / f"v{v}"
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(exe, out / "Kilowatcher.exe")
+    shutil.copy(exe, out / UPDATE_ASSET)
     (out / "latest.json").write_bytes(raw)
     (out / "latest.json.sig").write_bytes(sign_manifest(raw))
-    print(f"Release files in {out}:\n  Kilowatcher.exe  latest.json  latest.json.sig\n")
+    print(f"Release files in {out}:\n  Kilowatcher.exe  {UPDATE_ASSET}  latest.json  "
+          f"latest.json.sig\n")
     repo = json.loads((PKG / "release.json").read_text()).get("github_repo") \
         if (PKG / "release.json").exists() else "OWNER/NAME"
     print("Publish (GitHub CLI):\n"
-          f'  gh release create v{v} "{out / "Kilowatcher.exe"}" "{out / "latest.json"}" '
+          f'  gh release create v{v} "{out / "Kilowatcher.exe"}" "{out / UPDATE_ASSET}" '
+          f'"{out / "latest.json"}" '
           f'"{out / "latest.json.sig"}" --repo {repo} --title "Kilowatcher {v}" '
           f'--notes "{(a.notes or "").replace(chr(34), chr(39))}"\n'
-          f"Or on github.com/{repo}/releases/new: tag v{v}, upload the three files, "
+          f"Or on github.com/{repo}/releases/new: tag v{v}, upload the four files, "
           f"publish (not as pre-release).")
 
 

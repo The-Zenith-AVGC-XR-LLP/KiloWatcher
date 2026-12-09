@@ -1,9 +1,11 @@
 """Signed auto-update from GitHub Releases.
 
-Each release carries three files:
-  Kilowatcher.exe       the new build
-  latest.json           {"app","version","sha256","size","notes","published"}
-  latest.json.sig       Ed25519 signature of latest.json's exact bytes (base64)
+Each release carries these files:
+  Kilowatcher.exe         the new build, for people downloading it by hand
+  Kilowatcher-update.exe  the same bytes, fetched only by this updater, so GitHub's
+                          download count for Kilowatcher.exe counts people, not updates
+  latest.json             {"app","version","sha256","size","asset","notes","published"}
+  latest.json.sig         Ed25519 signature of latest.json's exact bytes (base64)
 
 The app trusts only manifests signed with the private key that matches the public key
 bundled in kilowatcher/update_pubkey.txt, and installs only an exe whose SHA-256 and size
@@ -21,6 +23,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -34,6 +37,7 @@ log = logging.getLogger("kilowatcher.updater")
 CHECK_EVERY_S = 3600       # look for a new release every hour
 RECHECK_ON_OPEN_S = 15 * 60  # and when the window opens, if the last look is older
 FIRST_CHECK_S = 120
+DEFAULT_ASSET = "Kilowatcher.exe"  # manifests from before 1.0.20 name no asset
 
 
 def parse_version(v: str) -> tuple[int, ...]:
@@ -80,6 +84,8 @@ def verify_manifest(raw: bytes, sig_b64: bytes, pub: bytes) -> dict:
     m = json.loads(raw)
     if m.get("app") != "kilowatcher" or not m.get("version") or len(m.get("sha256", "")) != 64:
         raise ValueError("update manifest is malformed")
+    if not re.fullmatch(r"Kilowatcher[\w.-]*\.exe", m.get("asset") or DEFAULT_ASSET):
+        raise ValueError("update manifest names an unexpected file")
     return m
 
 
@@ -206,7 +212,8 @@ class Updater:
             return final
         self.state = "downloading"
         tag = m.get("tag") or f"v{m['version']}"
-        data = _get(f"{base}/download/{tag}/Kilowatcher.exe", int(m.get("size") or 200_000_000),
+        asset = m.get("asset") or DEFAULT_ASSET
+        data = _get(f"{base}/download/{tag}/{asset}", int(m.get("size") or 200_000_000),
                     timeout=300)
         if m.get("size") and len(data) != int(m["size"]):
             raise ValueError("downloaded update has the wrong size")
