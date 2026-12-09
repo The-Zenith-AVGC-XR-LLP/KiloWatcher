@@ -5,8 +5,10 @@ name: Download page
 on:
   push:
     branches: [main]
-    paths: ["site/**", "assets/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "assets/**", "tools/downloads.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"  # refresh the download count every 6 hours
 
 permissions:
   contents: read
@@ -31,6 +33,10 @@ jobs:
           cp -r site/. _site/
           cp assets/banner.png assets/kilowatcher-logo.png assets/zenith-logo.png assets/zenith-logo-dark.png _site/assets/
           cp assets/screens/*.png _site/assets/screens/
+      - name: Download count (GitHub's public release numbers)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/downloads.py _site/downloads.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

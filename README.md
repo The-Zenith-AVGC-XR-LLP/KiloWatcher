@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/The-Zenith-AVGC-XR-LLP/KiloWatcher?style=for-the-badge&color=6a4ce2&label=release"></a>
-  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/The-Zenith-AVGC-XR-LLP/KiloWatcher/total?style=for-the-badge&color=257de0"></a>
+  <a href="https://github.com/The-Zenith-AVGC-XR-LLP/KiloWatcher/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fkilowatcher.thezenithstudio.com%2Fdownloads.json&style=for-the-badge"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00b894?style=for-the-badge"></a>
 </p>
