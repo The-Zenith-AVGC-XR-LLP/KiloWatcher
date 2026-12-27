@@ -41,7 +41,7 @@ Kilowatcher shows what your PC really costs to run, in your own currency, on you
 • CO₂ footprint: the CO₂ your PC's electricity puts out, per day, month and app, based on your country's power grid.
 • Works worldwide: pick your country, state and provider from 90+ countries, or enter your last bill for an exact rate.
 • All your PCs: see home, office and studio PCs in one view, over your network or through your own Google account.
-• AI token costs (beta): estimate what your Claude Code usage would cost at API prices.
+• AI tokens (beta): Claude Code usage per account and chat, limits, which account to use first, and what it would cost at API prices.
 
 No tracking, no ads, no account needed. Everything stays on your PC. Kilowatcher is free and open source under the MIT license.
 

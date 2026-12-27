@@ -40,7 +40,7 @@ the bill will be at month end, and **which app is responsible**.
 | 🔍 **Cost per app** | See that `python.exe (train.py)` used 71% of today's energy and what it cost, down to the script name. |
 | 🌱 **CO₂ footprint** | The CO₂ your PC's electricity puts out, per day, month and app, from your country's grid (or your supplier's own figure). The PC emits nothing itself; the power stations do. |
 | 🖥️ **All your PCs** | Home, office, studio: one combined view through your Google account, or over your local network with no account. |
-| 🤖 **AI token costs** *(beta)* | Estimates the API-equivalent cost of your local Claude Code usage, per model and per project. |
+| 🤖 **AI tokens** *(beta)* | Claude Code usage per account, chat, model and project: 5-hour and weekly limits, which account to use first, chats that got too big, and the API-equivalent cost. |
 | 🔒 **Private by design** | Runs on your PC; your measurements never leave it. No tracking. An anonymous install count is sent only if you say yes. Synced data goes only to *your own* Google Drive. |
 | 🔄 **Self-updating** | New versions install themselves quietly, and only if they carry Zenith's digital signature. |
 | 🪶 **Featherweight** | Samples every 5 s using about 10 ms of CPU. You won't notice it's there. |
@@ -101,7 +101,7 @@ Time while the PC sleeps isn't counted.
 On each PC open **My PCs → Sign in with Google** and pick the same account. Each PC shows up
 on the others within about 5 minutes. Each PC saves one small summary (name, watts, kWh,
 cost, top apps) to a hidden Kilowatcher folder in *your own* Drive. Kilowatcher can't see
-your other files, and AI-token data never leaves the PC. **Sign out and remove this PC**
+your other files. AI-token totals are added only if you turn that on (see below). **Sign out and remove this PC**
 deletes its file again.
 
 **PCs on the same network: no account needed.**
@@ -131,15 +131,30 @@ your slabs on the total.
 </details>
 
 <details>
-<summary><b>AI token cost (beta)</b></summary>
+<summary><b>AI tokens: accounts, limits, chats and cost (beta)</b></summary>
 
 Kilowatcher reads `%USERPROFILE%\.claude\projects\**\*.jsonl` incrementally and keeps
-**only** the token counts (`message.usage`), the model name, ids for de-duplication, the
-timestamp and the project folder name. **Message text is never stored or sent.**
+**only** token counts, the model name, ids, times, the project folder name, chat titles,
+the kind and size of tool results, and limit messages' times. It also reads which account
+a chat ran on, and the limit percentages the Claude desktop app recorded. An account is
+stored as a short one-way hash; mail addresses and sign-in data are not. **Message text is
+never stored or sent.**
+
+* **Which account to use:** the one whose week resets soonest and still has room.
+* **Limits:** when each account hit its 5-hour or weekly limit, and what was left at a
+  reset. An unused 5-hour window counts as lost only if the week still had room.
+* **Estimates:** Claude shows exact percentages only for the account signed in at that
+  moment. For the others Kilowatcher keeps the last known value and estimates from there;
+  estimates say "about". Weekly resets are often known only to within a time range.
+* **Chats:** written, new and re-read tokens per chat, with a warning above 200,000 tokens.
+* **Several PCs:** tick **Share token totals with my other PCs** on each one (off by
+  default). Totals per account, the names you gave them, percentages and limit times are
+  then included in the PC summary; chats, titles and projects are not.
+* **Export CSV** for any period.
 
 The result is an **estimated API-equivalent cost**: what the tokens would cost at
 pay-as-you-go prices, not what you're billed. Prices per 1M tokens are editable; a cache
-read costs 0.1× input, a 5-minute cache write 1.25× and a 1-hour cache write 2×. You can
+read costs 0.1× input (0.05× for Opus and Sonnet 5.5/5.6, 0.025× for Fable 5.1/5.2), a 5-minute cache write 1.25× and a 1-hour cache write 2×. You can
 add manual entries for other AI tools and a monthly subscription to compare against.
 </details>
 

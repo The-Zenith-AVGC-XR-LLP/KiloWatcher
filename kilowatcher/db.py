@@ -30,6 +30,33 @@ CREATE TABLE IF NOT EXISTS token_msgs (
   cache_read INTEGER
 );
 CREATE INDEX IF NOT EXISTS token_msgs_day ON token_msgs(day);
+-- Accounts are stored only as a short one-way hash (accounts.py). Times are Unix seconds.
+CREATE TABLE IF NOT EXISTS ai_accounts (id TEXT PRIMARY KEY, name TEXT);  -- rowid = letter
+CREATE TABLE IF NOT EXISTS ai_orgs (org TEXT, account TEXT, PRIMARY KEY (org, account));
+CREATE TABLE IF NOT EXISTS ai_chats (
+  chat TEXT PRIMARY KEY, title TEXT, project TEXT,
+  assigned TEXT,                  -- account chosen by the user
+  app_account TEXT                -- account the Claude desktop app lists the chat under
+);
+CREATE TABLE IF NOT EXISTS ai_events (  -- from ts on, this chat ran on this account
+  chat TEXT, ts REAL, account TEXT, PRIMARY KEY (chat, ts)
+);
+CREATE TABLE IF NOT EXISTS ai_limits (
+  key TEXT PRIMARY KEY, ts REAL, chat TEXT, kind TEXT, resets REAL,
+  account TEXT, acct_src TEXT
+);
+CREATE TABLE IF NOT EXISTS ai_usage (   -- percentages Claude itself showed
+  account TEXT, ts REAL, h5 REAL, week REAL, PRIMARY KEY (account, ts)
+);
+CREATE TABLE IF NOT EXISTS ai_tools (
+  id TEXT PRIMARY KEY, ts REAL, chat TEXT, kind TEXT, tokens INTEGER DEFAULT 0,
+  pictures INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS remote_tokens (  -- other PCs, 10-minute buckets
+  pc TEXT, account TEXT, ts REAL, written INTEGER, new INTEGER, reread INTEGER,
+  cost REAL, msgs INTEGER, PRIMARY KEY (pc, account, ts)
+);
+CREATE TABLE IF NOT EXISTS remote_ai_pcs (pc TEXT PRIMARY KEY, name TEXT, seen REAL);
 CREATE TABLE IF NOT EXISTS remote_daily (
   day TEXT, pc TEXT, kwh REAL, cost REAL, currency TEXT, PRIMARY KEY (day, pc)
 );
@@ -42,6 +69,20 @@ CREATE TABLE IF NOT EXISTS manual_ai (
 """
 
 
+def _migrate(c: sqlite3.Connection) -> None:
+    """1.1: every message also gets its time, chat and account. The chat records are read
+    again once to fill these in; messages whose record is gone keep only their day."""
+    have = {r[1] for r in c.execute("PRAGMA table_info(token_msgs)")}
+    if "ts" not in have:
+        for col in ("ts REAL", "chat TEXT", "account TEXT", "acct_src TEXT",
+                    "helper INTEGER DEFAULT 0"):
+            c.execute(f"ALTER TABLE token_msgs ADD COLUMN {col}")
+        c.execute("DELETE FROM token_files")
+    c.execute("CREATE INDEX IF NOT EXISTS token_msgs_ts ON token_msgs(ts)")
+    c.execute("CREATE INDEX IF NOT EXISTS token_msgs_chat ON token_msgs(chat)")
+    c.commit()
+
+
 def conn() -> sqlite3.Connection:
     global _conn
     if _conn is None:
@@ -50,6 +91,7 @@ def conn() -> sqlite3.Connection:
         c.execute("PRAGMA journal_mode=WAL")
         c.execute("PRAGMA synchronous=NORMAL")
         c.executescript(SCHEMA)
+        _migrate(c)
         _conn = c
     return _conn
 

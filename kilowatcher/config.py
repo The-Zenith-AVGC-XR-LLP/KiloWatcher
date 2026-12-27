@@ -87,16 +87,20 @@ DEFAULTS: dict = {
     "claude_projects_dir": str(Path.home() / ".claude" / "projects"),
     "usd_to_local": 88.0,
     "ai_subscription_usd_month": 0.0,
-    "cache_read_mult": 0.1,
+    "ai_sync": False,             # share tokens per account with the user's other PCs
+    "ai_chat_warn_tokens": 200_000,  # a chat re-reading more than this per step is "big"
+    "cache_read_mult": 0.1,       # newer models have their own figure (tokens.CACHE_READ)
     "cache_write_mult": 1.25,
     "cache_write_1h_mult": 2.0,
     "model_prices": {  # USD per 1M tokens: [input, output]
         "claude-fable-5-2": [8.0, 40.0],
+        "claude-opus-5-6": [4.0, 20.0],
         "claude-opus-5-5": [4.0, 20.0],
         "claude-opus-5": [5.0, 25.0],
         "claude-opus-4-8": [5.0, 25.0],
         "claude-opus-4-7": [5.0, 25.0],
         "claude-opus-4-6": [5.0, 25.0],
+        "claude-sonnet-5-6": [2.0, 10.0],
         "claude-sonnet-5-5": [2.0, 10.0],
         "claude-sonnet-5": [2.0, 10.0],
         "claude-sonnet-4-6": [3.0, 15.0],
@@ -169,6 +173,8 @@ def load() -> dict:
                     s.update(json.loads(SETTINGS_PATH.read_text(encoding="utf-8")))
                 except Exception:
                     pass
+            for k, v in DEFAULTS["model_prices"].items():  # models newer than the saved list
+                s["model_prices"].setdefault(k, list(v))
             if not s.get("tariff"):
                 from . import tariffs
                 s["tariff"] = copy.deepcopy(tariffs.PRESETS[s["tariff_preset"]])

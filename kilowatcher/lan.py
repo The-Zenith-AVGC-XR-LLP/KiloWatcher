@@ -25,7 +25,7 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, config, db, report, tariffs, world
+from . import __version__, accounts, config, db, report, tariffs, world
 
 log = logging.getLogger("kilowatcher.lan")
 DISCOVER_MSG = b"KILOWATCHER_DISCOVER_V1"
@@ -109,7 +109,8 @@ class _ShareHandler(BaseHTTPRequestHandler):
             time.sleep(0.5)  # slow down guessing
             return self._send(401, {"error": "bad token"})
         try:
-            return self._send(200, local_summary(self.sampler))
+            return self._send(200, {**local_summary(self.sampler),
+                                    "ai": accounts.share_payload()})
         except Exception as e:  # noqa: BLE001
             log.exception("summary failed")
             return self._send(500, {"error": str(e)})
@@ -242,7 +243,7 @@ def fetch(host: str, port: int, token: str, timeout: float = 3.0) -> dict:
     req = urllib.request.Request(f"http://{host}:{int(port)}{API_PATH}",
                                  headers={"X-Kilowatcher-Token": token})
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (LAN only)
-        d = json.loads(r.read(1_000_000))
+        d = json.loads(r.read(4_000_000))
     if d.get("app") != "kilowatcher":
         raise ValueError("not a Kilowatcher")
     return d
@@ -269,6 +270,8 @@ class RemotePoller:
                 entry = self.cache.setdefault(key, {"ok": False, "data": None, "seen": None})
                 try:
                     d = fetch(r["host"], r["port"], r.get("token", ""))
+                    accounts.store_remote(d.get("machine_id"), r.get("name") or d["name"],
+                                          d.pop("ai", None))
                     entry.update(ok=True, data=d, error=None, seen=time.time())
                     db.execute(
                         "INSERT INTO remote_daily(day,pc,kwh,cost,currency) VALUES(?,?,?,?,?) "

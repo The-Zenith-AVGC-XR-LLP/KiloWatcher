@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import (__version__, autostart, config, db, detect, icons, installer, lan, report,
+from . import (__version__, accounts, autostart, config, db, detect, icons, installer, lan, report,
                tariffs, tokens, usage, world)
 
 log = logging.getLogger("kilowatcher.server")
@@ -114,6 +114,8 @@ def make_handler(sampler, on_show=None, ctx=None):
                     return self._json(ctx["updater"].status())
                 if u.path == "/api/tokens":
                     return self._json(tokens.summary(q.get("month", [None])[0]))
+                if u.path == "/api/ai":
+                    return self._json(accounts.overview(int(q.get("days", ["7"])[0])))
                 return self._send(404, b"not found", "text/plain")
             except Exception as e:  # noqa: BLE001
                 log.exception("GET %s", u.path)
@@ -146,7 +148,7 @@ def make_handler(sampler, on_show=None, ctx=None):
                     body.pop("lan_token", None)  # only changed via regenerate
                     body.pop("remotes", None)    # only changed via add/remove
                     for k in ("machine_id", "retired_machine_ids", "google_client_id",
-                              "google_client_secret", "power_detected",
+                              "google_client_secret", "power_detected", "ai_sync",
                               "usage_count", "install_id", "usage_last_day"):
                         body.pop(k, None)
                     out = config.save(body)
@@ -263,6 +265,20 @@ def make_handler(sampler, on_show=None, ctx=None):
                 if p == "/api/tokens/scan":
                     threading.Thread(target=tokens.scan, daemon=True).start()
                     return self._json({"ok": True})
+                if p == "/api/ai/rename":
+                    accounts.rename(str(body.get("account")), str(body.get("name") or ""))
+                    return self._json({"ok": True})
+                if p == "/api/ai/assign":
+                    accounts.assign(str(body.get("chat")), body.get("account") or None)
+                    return self._json({"ok": True})
+                if p == "/api/ai/sync":  # share token totals with the user's other PCs
+                    out = config.save({"ai_sync": bool(body.get("on"))})
+                    if "cloud" in ctx:
+                        ctx["cloud"].poke()  # off: the next upload no longer contains them
+                    return self._json({"settings": out})
+                if p == "/api/ai/export":
+                    path = accounts.export_csv(str(body.get("first")), str(body.get("last")))
+                    return self._json({"ok": True, "path": str(path)})
                 if p == "/api/manual":
                     day = str(body.get("day") or dt.date.today().isoformat())[:10]
                     db.execute("INSERT INTO manual_ai(day,agent,note,cost_usd) VALUES(?,?,?,?)",

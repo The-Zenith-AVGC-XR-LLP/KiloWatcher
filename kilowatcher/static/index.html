@@ -108,6 +108,19 @@ input:focus,select:focus{outline:2px solid var(--s1);outline-offset:0}
 .appname{display:flex;align-items:center;gap:8px}
 #pcTable.busy tbody{opacity:.55;transition:opacity .2s}
 code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
+.adv{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;margin-top:8px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ring);font-size:13px}
+.adv.first{background:color-mix(in srgb,var(--good) 12%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--good) 45%,transparent)}
+.adv.warn{background:color-mix(in srgb,var(--warn) 14%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 45%,transparent)}
+.adv.crit{background:color-mix(in srgb,var(--crit) 12%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--crit) 45%,transparent)}
+.adv .pill{margin-left:auto;flex:none}
+.ltr{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+.acgrid{grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-top:14px}
+.ac h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px;font-weight:600}
+.ac h3 .btn{margin-left:auto}
+.ac .m{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink-2);margin:9px 0 4px}
+.ac .m b{color:var(--ink)}
+.ac .s{color:var(--ink-2);font-size:12px;margin-top:9px}
+.scroll{overflow-x:auto}
 .hide{display:none!important}
 .tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);box-shadow:var(--shadow),inset 0 0 0 1px var(--ring);
   border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap;z-index:9;display:none;font-variant-numeric:tabular-nums}
@@ -302,7 +315,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
       <button class="btn ghost sm" id="cl_bye_cancel">Cancel</button></div></div>
     <div id="cl_na" class="note hide">Google sign-in isn't included in this build. You can still add PCs on the same network below.</div>
     <div id="cl_err" class="note hide" style="color:var(--crit)"></div>
-    <div class="note">Each PC saves only a small summary (PC name, watts, kWh, cost, top apps) to a private Kilowatcher folder in <b>your own</b> Google Drive. Kilowatcher can't see your other Drive files, and AI-token data never leaves the PC.</div>
+    <div class="note">Each PC saves only a small summary (PC name, watts, kWh, cost, top apps) to a private Kilowatcher folder in <b>your own</b> Google Drive. Kilowatcher can't see your other Drive files, and AI-token totals are added only if you turn that on under AI tokens.</div>
   </div>
   <div class="panel">
     <h2>My PCs<span class="r">PCs on this network share this PC's meter; PCs elsewhere use their own tariff</span></h2>
@@ -423,8 +436,33 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
 
 <!-- ================= TOKENS ================= -->
 <section id="tokens" class="hide">
-  <h1>AI token cost <span class="beta">BETA</span></h1>
-  <div class="warn">Estimated <b>API-equivalent</b> cost: what these tokens would cost at pay-as-you-go API prices, not what you are billed. Kilowatcher reads only token counts and model names from local Claude Code transcripts, never message text, and sends nothing anywhere.</div>
+  <h1>AI tokens <span class="beta">BETA</span></h1>
+  <div class="warn">Estimated <b>API-equivalent</b> cost: what these tokens would cost at pay-as-you-go API prices, not what you are billed. Kilowatcher keeps token counts, times, chat titles and limits from the Claude records on this PC, never message text or your sign-in, and sends nothing anywhere unless you turn on sharing below.</div>
+  <div class="panel"><h2>Which account to use<span class="r">Claude shows exact percentages only for the account that is signed in; "about" marks an estimate</span></h2>
+    <div id="aiAdvice"></div><div id="aiWarn"></div></div>
+  <div class="grid acgrid" id="aiAccounts"></div>
+  <div class="panel">
+    <h2>Limits over time<span class="legend"><span><i style="background:var(--accent)"></i>5-hour window used</span><span><i style="background:var(--crit)"></i>limit hit</span><span><i style="background:color-mix(in srgb,var(--warn) 45%,transparent)"></i>unused while the week had room</span><span><i style="background:var(--s3)"></i>weekly reset</span></span>
+      <span class="seg r" id="aiDays"><button data-d="2">2 days</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button></span></h2>
+    <canvas id="aiTime" height="200"></canvas>
+    <div class="note" id="aiWeeks"></div>
+  </div>
+  <div class="panel">
+    <h2>Where the tokens go<span class="r" id="aiSplitL"></span></h2>
+    <div class="grid cards" id="aiSplit"></div>
+    <div class="scroll" style="margin-top:12px"><table id="aiChats"><thead><tr><th>Chat</th><th>Account</th><th class="n">Steps</th><th class="n" title="What Claude wrote">Written</th><th class="n" title="New text, files and results sent to Claude">New</th><th class="n" title="The chat so far, read again at every step">Re-read</th><th class="n" title="How much the chat re-reads at every step now">Chat size</th><th class="n" title="At API prices. Re-reading is far cheaper per token than writing">Weighted USD</th></tr></thead><tbody></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost sm hide" id="aiMore">Show all chats</button></div>
+  </div>
+  <div class="cols2">
+    <div class="panel"><h2>What the tools added<span class="r">size when first read; estimated</span></h2>
+      <table id="aiTools"><thead><tr><th>Tool</th><th class="n">Uses</th><th class="n">Tokens</th></tr></thead><tbody></tbody></table></div>
+    <div class="panel"><h2>Several PCs and export</h2>
+      <label style="color:var(--ink)"><input type="checkbox" id="aiSync">Share token totals with my other PCs</label>
+      <div class="note">Turn this on at every PC you listed under My PCs. It adds token totals per account, the names you gave them, percentages and limit times to the summary your own PCs exchange (your Google Drive or your network). Chats, titles and projects stay here.</div>
+      <div id="aiPcs" style="font-size:13px;margin-top:10px"></div>
+      <div class="form"><div><label>Export from</label><input type="date" id="aiFrom"></div><div><label>to</label><input type="date" id="aiTo"></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="aiExport">Export CSV</button><span id="aiExportMsg" style="font-size:12px;color:var(--ink-2)"></span></div></div>
+  </div>
   <div class="grid cards" style="margin-top:14px">
     <div class="card"><div class="k">Claude Code today</div><div class="v" id="tkToday">—</div><div class="s" id="tkTodayL"></div></div>
     <div class="card"><div class="k">Claude Code this month</div><div class="v" id="tkMonth">—</div><div class="s" id="tkMonthL"></div></div>
@@ -456,12 +494,12 @@ code{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px}
       <table id="priceTable"><thead><tr><th>Model id prefix</th><th>Input</th><th>Output</th><th></th></tr></thead><tbody></tbody></table>
       <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="addPrice">+ Add model</button></div>
       <div class="form">
-        <div><label>Cache read × input</label><input id="s_cache_read_mult" type="number" step="any"></div>
+        <div><label title="Opus and Sonnet 5.5/5.6 and Fable 5.1/5.2 have their own lower figure, built in">Cache read × input (older models)</label><input id="s_cache_read_mult" type="number" step="any"></div>
         <div><label>Cache write (5 min) × input</label><input id="s_cache_write_mult" type="number" step="any"></div>
         <div><label>Cache write (1 h) × input</label><input id="s_cache_write_1h_mult" type="number" step="any"></div>
         <div><label>1 USD in your currency</label><input id="s_usd_to_local" type="number" step="any"></div>
         <div><label>Subscription, USD / month</label><input id="s_ai_subscription_usd_month" type="number" step="any"></div>
-        <div><label>Claude projects folder</label><input id="s_claude_projects_dir"></div>
+        <div><label>Claude projects folder (several: separate with ;)</label><input id="s_claude_projects_dir"></div>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" id="savePrices">Save</button></div>
     </div>
@@ -771,8 +809,75 @@ $('#addPrice').onclick=()=>$('#priceTable tbody').insertAdjacentHTML('beforeend'
 $('#pkOpenBtn').onclick=pkOnly;
 $('#applyPreset').onclick=async()=>{if(!$('#presetSel').value)return;await api('/api/tariff/preset',{key:$('#presetSel').value});const r=await api('/api/settings',{tariff_confirmed:true});S=r.settings;fillForm();toast('Preset loaded');loadOverview()};
 
+// ---------- AI accounts, limits, chats ----------
+let AI=null,AIDAYS=7,AIALL=false;
+const acCol=id=>{const i=AI.accounts.findIndex(a=>a.id===id);return i<0?cv('--ink-3'):[cv('--s1'),cv('--s2'),cv('--s3'),cv('--accent'),cv('--s4')][i%5]};
+const acLbl=id=>{const a=AI.accounts.find(a=>a.id===id);return a?a.label:'unknown'};
+const when=t=>new Date(t*1000).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const kTok=v=>v>=1e6?big(v):Math.round(v/1000)+'k';
+async function loadAI(){const r=await api('/api/ai?days='+AIDAYS);if(r.error)return toast(r.error);AI=r;
+  $('#aiAdvice').innerHTML=r.advice.map(a=>`<div class="adv ${a.first?'first':''}"><span class="ltr" style="background:${acCol(a.account)}">${esc((AI.accounts.find(x=>x.id===a.account)||{}).letter)}</span><span><b>${esc(a.label)}</b>: ${esc(a.text)}</span>${a.first?'<span class="pill">Use this one first</span>':''}</div>`).join('')
+    ||'<div class="note">No account with a known amount left. The Claude desktop app records the percentages while you use it.</div>';
+  $('#aiWarn').innerHTML=r.warnings.map(w=>`<div class="adv ${w.level}">${esc(w.text)}</div>`).join('');
+  const meter=(name,p,src,sub)=>`<div class="m"><span>${name}</span><span><b>${p==null?'not known':(src==='est'&&p>0?'about ':'')+p+'%'}</b>${sub?' · '+sub:''}</span></div><div class="bar"><span style="width:${p||0}%;background:${p>=90?cv('--crit'):p>=80?cv('--warn'):cv('--accent')}"></span></div>`;
+  $('#aiAccounts').innerHTML=r.accounts.map(a=>{
+    const wk=a.week_resets==null?'reset time not known':a.week_resets<=r.now?'reset due any time':(a.week_resets-a.week_resets_from>3600?'resets by ':'resets ')+when(a.week_resets);
+    const pcs=Object.entries(a.by_pc);
+    return `<div class="card ac"><h3><span class="ltr" style="background:${acCol(a.id)}">${a.letter}</span>${esc(a.label)}${a.signed_in?'<span class="pill">signed in</span>':''}<button class="btn ghost sm" data-acname="${a.id}">Rename</button></h3>
+    ${meter('5-hour limit',a.h5_pct,a.h5_src,a.blocked&&a.blocked.kind==='5h'?'hit, resets '+when(a.blocked.until):a.h5_resets?'resets '+when(a.h5_resets):'free')}
+    ${meter('Weekly limit',a.week_pct,a.week_src,wk)}
+    <div class="s">Today: ${big(a.today.written)} written, ${big(a.today.new)} new, ${big(a.today.reread)} re-read<br>This week: ${big(a.week.written)} written, ${big(a.week.new)} new, ${big(a.week.reread)} re-read
+    ${pcs.length>1?'<br>'+pcs.map(([n,v])=>`${esc(n)}: ${usd(v.cost_usd)}`).join(' · '):''}
+    <br>Last used ${a.last_used?agoTxt(a.last_used):'over a month ago'}${a.last_shown?` · Claude last showed ${a.last_shown.h5??'?'}% / ${a.last_shown.week??'?'}%, ${agoTxt(a.last_shown.ts)}`:''}</div></div>`}).join('');
+  $$('[data-acname]').forEach(b=>b.onclick=()=>{const a=AI.accounts.find(a=>a.id===b.dataset.acname),h=b.parentElement;
+    h.innerHTML=`<input maxlength="40" value="${esc(a.name)}" placeholder="Account ${a.letter}"><button class="btn sm">Save</button>`;
+    const i=h.querySelector('input'),go=async()=>{await api('/api/ai/rename',{account:a.id,name:i.value});loadAI()};i.focus();
+    h.querySelector('button').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')loadAI()}});
+  drawAI();
+  const wks=r.accounts.flatMap(a=>a.weeks.map(w=>({...w,a:a.label}))).sort((x,y)=>y.reset-x.reset);
+  const lost=r.accounts.map(a=>[a.label,a.windows.filter(w=>w.wasted).length,a.limit_hits]).filter(x=>x[1]||x[2]);
+  $('#aiWeeks').innerHTML=(wks.length?wks.map(w=>`<b>${esc(w.a)}</b>: ${w.left_pct?`${w.left_pct}% of the week was left`:'the week was used up'} at the reset ${w.reset-w.reset_from>3600?'before':'of'} ${when(w.reset)}${w.left_pct?` (last seen ${when(w.seen)})`:''}`).join('<br>'):'No weekly reset seen in this period.')
+    +(lost.length?'<br>'+lost.map(x=>`${esc(x[0])}: ${x[2]} limit${x[2]===1?'':'s'} hit, ${x[1]} window${x[1]===1?'':'s'} not used up`).join(' · '):'')
+    +'<br>An unused 5-hour window only counts as lost if the week still had room.';
+  const t=r.total;$('#aiSplitL').textContent=`last ${r.days} days, this PC`;
+  $('#aiSplit').innerHTML=[['Written',t.written,'Claude\'s answers'],['New',t.new,'your text, files, results'],['Re-read',t.reread,'the chat so far, again at every step'],['Weighted cost',null,'at API prices']]
+    .map(([k,v,s])=>`<div class="card"><div class="k">${k}</div><div class="v">${v==null?usd(t.cost_usd):big(v)}</div><div class="s">${s}</div></div>`).join('');
+  const opts=c=>`<select data-assign="${esc(c.chat)}" aria-label="Account of this chat" style="padding:3px 6px;font-size:12px"><option value="">unknown</option>${r.accounts.map(a=>`<option value="${a.id}" ${c.assigned===a.id?'selected':''}>${esc(a.label)}</option>`).join('')}</select>`;
+  const sure={app:'Likely: the Claude app lists the chat under this account',near:'Likely: the chat ran on this account a little later',user:'Chosen by you',record:'From the chat record'};
+  $('#aiChats tbody').innerHTML=r.chats.slice(0,AIALL?100:10).map(c=>{const ac=Object.entries(c.accounts);
+    return `<tr><td title="${esc(c.project)}">${esc(c.title||c.chat.slice(0,8))}<br><small style="color:var(--ink-3)">${esc(c.project)}</small></td>
+    <td>${ac.some(([k,s])=>k==='unknown'||s==='user')?opts(c):ac.map(([k,s])=>`<span title="${sure[s]||''}">${esc(acLbl(k))}${s==='record'?'':'?'}</span>`).join(', ')}</td>
+    <td class="n">${num(c.msgs,0)}</td><td class="n">${big(c.written)}</td><td class="n">${big(c.new)}</td><td class="n">${big(c.reread)}</td>
+    <td class="n">${c.big?`<span class="pill" style="color:var(--crit)" title="Start a new chat: this one re-reads ${kTok(c.memory)} tokens at every step">⚠ ${kTok(c.memory)}</span>`:kTok(c.memory)}</td><td class="n"><b>${usd(c.cost_usd)}</b></td></tr>`}).join('')||'<tr><td colspan=8>No chats in this period.</td></tr>';
+  $('#aiMore').classList.toggle('hide',r.chats.length<=10);$('#aiMore').textContent=AIALL?'Show fewer':`Show all ${r.chats.length} chats`+(r.unknown_chats?` (${r.unknown_chats} without an account: choose it there)`:'');
+  $$('[data-assign]').forEach(s=>s.onchange=async()=>{await api('/api/ai/assign',{chat:s.dataset.assign,account:s.value||null});toast();loadAI()});
+  const tn={commands:'Commands',pictures:'Pictures',web:'Web and browser',files:'Files',helpers:'Helper agents',other:'Other tools'};
+  $('#aiTools tbody').innerHTML=r.tools.map(x=>`<tr><td>${tn[x.kind]||esc(x.kind)}</td><td class="n">${num(x.calls,0)}</td><td class="n">${big(x.tokens)}</td></tr>`).join('')||'<tr><td colspan=3>—</td></tr>';
+  $('#aiSync').checked=r.sync;$('#aiPcs').innerHTML=r.pcs.map(p=>`<b>${esc(p.name)}</b>: token totals received ${agoTxt(p.seen)}`).join('<br>')||'<span style="color:var(--ink-2)">No token totals from other PCs yet.</span>'}
+function drawAI(){if(!AI)return;const c=$('#aiTime'),ac=AI.accounts.filter(a=>a.windows.length||a.weeks.length);c.dataset.h=Math.max(1,ac.length)*46+30;
+  const [x,w,h]=setup(c),L=110,R=12,t0=AI.since,t1=AI.now+6*3600,X=t=>L+(w-L-R)*(t-t0)/(t1-t0);
+  x.font='12px Segoe UI';if(!ac.length){x.fillStyle=cv('--ink-2');x.fillText('No use in this period.',L,30);return}
+  const n=AI.days<=2?8:AI.days<=7?7:6;x.fillStyle=cv('--ink-3');x.textAlign='center';
+  for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;x.strokeStyle=cv('--grid');x.beginPath();x.moveTo(X(t),4);x.lineTo(X(t),h-22);x.stroke();
+    if(i&&i<n)x.fillText(new Date(t*1000).toLocaleString([],AI.days<=2?{weekday:'short',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short'}),X(t),h-6)}
+  const boxes=[];ac.forEach((a,i)=>{const y=6+i*46,H=36;x.textAlign='left';x.fillStyle=cv('--ink');
+    let l=a.label;while(l.length>3&&x.measureText(l).width>L-12)l=l.slice(0,-2)+'…';x.fillText(l,0,y+H/2+4);
+    a.windows.forEach(v=>{const p0=Math.max(L,X(v.start)),pw=Math.max(2,X(v.end)-p0-1);if(X(v.end)<L)return;
+      x.fillStyle=cv('--grid');x.fillRect(p0,y,pw,H);
+      if(v.wasted){x.globalAlpha=.45;x.fillStyle=cv('--warn');x.fillRect(p0,y,pw,H);x.globalAlpha=1}
+      const f=(v.used_pct??0)/100;x.fillStyle=v.hit?cv('--crit'):cv('--accent');x.fillRect(p0,y+H*(1-f),pw,H*f);boxes.push([p0,y,pw,H,a,v])});
+    a.weeks.forEach(k=>{if(X(k.reset)<L)return;x.fillStyle=cv('--s3');x.fillRect(X(k.reset)-1,y-3,3,H+6)})});
+  c.onmousemove=e=>{const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,b=boxes.find(b=>mx>=b[0]&&mx<=b[0]+b[2]&&my>=b[1]&&my<=b[1]+b[3]);if(!b)return hideTip();
+    const v=b[5];showTip(e,`<b>${esc(b[4].label)}</b><br>${when(v.start)} to ${when(v.end)}${v.exact?'':' (estimated)'}<br>${v.hit?'limit hit '+when(v.hit):v.used_pct==null?'use not known':(v.src==='est'?'about ':'')+v.used_pct+'% used'}${v.running?'<br>running now':v.wasted?`<br>${v.left_pct}% unused while the week had room`:v.left_pct&&v.wasted===false?'<br>nothing lost: the week was used up':''}`)};
+  c.onmouseleave=hideTip}
+$$('#aiDays button').forEach(b=>b.onclick=()=>{AIDAYS=+b.dataset.d;$$('#aiDays button').forEach(x=>x.classList.toggle('on',x===b));loadAI()});
+$('#aiMore').onclick=()=>{AIALL=!AIALL;loadAI()};
+$('#aiSync').onchange=async()=>{await api('/api/ai/sync',{on:$('#aiSync').checked});toast($('#aiSync').checked?'Sharing token totals':'No longer shared')};
+{const d=o=>{const t=new Date();t.setDate(t.getDate()+o);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10)};$('#aiFrom').value=d(-6);$('#aiTo').value=d(0)}
+$('#aiExport').onclick=async()=>{const r=await api('/api/ai/export',{first:$('#aiFrom').value,last:$('#aiTo').value});$('#aiExportMsg').textContent=r.error||'Saved to '+r.path};
+
 // ---------- tokens ----------
-async function loadTokens(){if(!S)await loadSettings();const r=await api('/api/tokens');const fx=r.usd_to_local,ls=v=>'≈ '+money(v*fx);
+async function loadTokens(){if(!S)await loadSettings();loadAI();const r=await api('/api/tokens');const fx=r.usd_to_local,ls=v=>'≈ '+money(v*fx);
   $('#tkToday').textContent=usd(r.claude_today_usd);$('#tkTodayL').textContent=ls(r.claude_today_usd);
   $('#tkMonth').textContent=usd(r.claude_month_usd);$('#tkMonthL').textContent=ls(r.claude_month_usd);
   $('#tkManual').textContent=usd(r.manual_month_usd);$('#tkSub').textContent=usd(r.subscription_usd);
@@ -985,15 +1090,16 @@ const DARKQ=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(t){t=['light','dark'].includes(t)?t:'system';try{localStorage.setItem('kw-theme',t)}catch(e){}
   document.documentElement.dataset.theme=(t==='dark'||(t==='system'&&DARKQ.matches))?'dark':'light';
   $$('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.theme===t))}
-function redraw(){drawLive();if(OV)loadOverview();if(!$('#pcs').classList.contains('hide'))loadPCs();if(APPS)drawApps()}
+function redraw(){drawLive();if(!$('#tokens').classList.contains('hide'))loadTokens();if(OV)loadOverview();if(!$('#pcs').classList.contains('hide'))loadPCs();if(APPS)drawApps()}
 $$('#themeSeg button').forEach(b=>b.onclick=async()=>{applyTheme(b.dataset.theme);redraw();
   const r=await api('/api/settings',{theme:b.dataset.theme});S=r.settings});
 DARKQ.addEventListener('change',()=>{applyTheme(S&&S.theme);redraw()});
-addEventListener('resize',()=>{drawLive();if(OV)loadOverview();if(APPS&&!$('#apps').classList.contains('hide'))drawApps()});
+addEventListener('resize',()=>{drawLive();if(!$('#tokens').classList.contains('hide'))drawAI();if(OV)loadOverview();if(APPS&&!$('#apps').classList.contains('hide'))drawApps()});
 loadSettings().then(()=>{loadOverview();loadLive();loadCloud();loadUpdate();
   const t=document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);if(t)t.click()});
 setInterval(()=>{if(ACTIVE())loadUpdate()},10*60*1000);
 setInterval(()=>{if(ACTIVE())loadLive()},5000);setInterval(()=>{if(ACTIVE()&&!$('#overview').classList.contains('hide'))loadOverview()},60000);
+setInterval(()=>{if(ACTIVE()&&!$('#tokens').classList.contains('hide')&&!['INPUT','SELECT'].includes(document.activeElement.tagName))loadTokens()},60000);
 setInterval(()=>{if(ACTIVE()&&!$('#pcs').classList.contains('hide'))loadPCs()},10000);
 // in the tray: no polling, no animations; catch up the moment the window is opened again
 let HIDDEN=false;function ACTIVE(){return !HIDDEN&&!document.hidden}

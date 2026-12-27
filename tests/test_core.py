@@ -50,11 +50,11 @@ def test_parse_line_reads_only_usage():
                                              "cache_creation_input_tokens": 100,
                                              "cache_read_input_tokens": 1000,
                                              "cache_creation": {"ephemeral_1h_input_tokens": 60}}}})
-    row = tokens.parse_line(line, "proj")
+    row = tokens.usage_row(json.loads(line), "proj")
     assert row[0] == "msg_1|req_1"
     assert row[2:] == ("proj", "claude-opus-5-5", 10, 20, 40, 60, 1000)
     assert "secret" not in repr(row)
-    assert tokens.parse_line('{"type":"user","message":{"content":"hi"}}', "p") is None
+    assert tokens.usage_row({"type": "user", "message": {"content": "hi"}}, "p") is None
 
 
 def test_price_matching_and_cost():
@@ -67,7 +67,9 @@ def test_price_matching_and_cost():
          "cache_write_1h_mult": 2.0}
     row = {"model": "claude-opus-5-5", "input": 1_000_000, "output": 1_000_000,
            "cache_write": 1_000_000, "cache_write_1h": 1_000_000, "cache_read": 1_000_000}
-    assert tokens.cost_usd(row, s) == pytest.approx(4 + 20 + 5 + 8 + 0.4)
+    assert tokens.cost_usd(row, s) == pytest.approx(4 + 20 + 5 + 8 + 0.2)  # 0.05x for this model
+    assert tokens.cost_usd({**row, "model": "claude-sonnet-4-6"}, s) == pytest.approx(
+        3 + 15 + 3.75 + 6 + 0.3)  # older model: the 0.1x setting
 
 
 def test_lan_private_only():

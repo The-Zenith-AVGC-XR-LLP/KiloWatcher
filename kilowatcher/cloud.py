@@ -6,7 +6,9 @@ How it works
     the other PCs' summaries. No Kilowatcher server exists; the user's Drive is the store.
   * Uploaded: PC name, live watts, today / month / projected kWh and cost, tariff name,
     currency, last 60 days of daily kWh and cost, top 5 apps by energy today.
-    NOT uploaded: AI token data, settings, file paths, anything else.
+    Only if the user turns it on (AI tokens page): token totals per account hash, see
+    accounts.share_payload.
+    NOT uploaded: chats, chat titles, project names, settings, file paths, anything else.
   * Scopes: openid, email, drive.appdata (non-sensitive; cannot see the user's own files).
   * OAuth "installed app" flow in the system browser with PKCE and a loopback redirect.
     The refresh token is encrypted with Windows DPAPI (only this Windows user can read it).
@@ -31,7 +33,7 @@ import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from . import __version__, config, db, report
+from . import __version__, accounts, config, db, report
 
 log = logging.getLogger("kilowatcher.cloud")
 
@@ -352,6 +354,7 @@ def my_payload(sampler) -> dict:
         "daily": [{"day": d["day"], "kwh": d["kwh"], "cost": d["cost"]} for d in ov["daily"]],
         "top_apps": [{"app": a["app"], "kwh": a["kwh"]}
                      for a in report.apps(sampler, "today")["rows"][:5]],
+        "ai": accounts.share_payload(),
     }
 
 
@@ -421,6 +424,7 @@ class CloudSync:
                 except Exception as e:  # noqa: BLE001
                     log.warning("could not remove %s: %s", f["name"], e)
                 continue
+            accounts.store_remote(d["machine_id"], d.get("name", ""), d.pop("ai", None))
             seen[d["machine_id"]] = d
             for day in d.get("daily", [])[-60:]:  # keep history locally too
                 db.execute(
@@ -466,6 +470,7 @@ class CloudSync:
             if f["name"] == f"{FILE_PREFIX}{mid}.json":
                 self.drive.delete(f["id"])
         self.pcs.pop(mid, None)
+        accounts.forget_remote(mid)
         return True
 
     def delete_mine(self) -> None:
