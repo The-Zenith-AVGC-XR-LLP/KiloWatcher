@@ -181,3 +181,19 @@ def test_release_tool_writes_both_files(tmp_path, monkeypatch):
     m = updater.verify_manifest((out / "latest.json").read_bytes(),
                                 (out / "latest.json.sig").read_bytes(), pub)
     assert m["asset"] == "Kilowatcher-update.exe"
+
+
+def test_clicks_during_a_check_do_not_queue_more(setup, monkeypatch):
+    _, _, make = setup
+    u = make({})
+    calls = []
+
+    def slow(*a, **kw):
+        calls.append(1)
+        u.check()  # a second click while the first check runs: returns at once
+        raise OSError("offline")
+    monkeypatch.setattr(updater, "_get", slow)
+    u.check()
+    assert len(calls) == 1 and u.state == "error"
+    u.check()  # and checking works again afterwards
+    assert len(calls) == 2

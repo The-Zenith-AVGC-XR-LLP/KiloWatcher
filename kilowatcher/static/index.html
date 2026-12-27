@@ -970,10 +970,11 @@ async function loadUpdate(){const u=await api('/api/update');
   $('#updBanner').classList.toggle('hide',u.state!=='ready');$('#navUpd').classList.toggle('hide',u.state!=='ready');$('#updBannerV').textContent=u.latest||'';
   if(u.notes&&u.state==='ready')$('#upNote').textContent='What\'s new: '+u.notes;
   if(['checking','downloading','installing'].includes(u.state))setTimeout(loadUpdate,1500)}
-async function checkUpdates(){await api('/api/update/check',{});
+async function checkUpdates(){$('#upState').textContent=UPTXT.checking||'checking…';await api('/api/update/check',{});
   for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));const u=await api('/api/update');
     if(!['idle','checking','downloading'].includes(u.state)){loadUpdate();
       toast(u.unavailable?u.unavailable:u.state==='uptodate'?'You have the latest version':u.state==='ready'?`Version ${u.latest} is ready`:u.state==='error'?'Update check failed: '+(u.error||''):UPTXT[u.state]||u.state);return}}
+  loadUpdate()
   loadUpdate()}
 $('#upCheck').onclick=checkUpdates;
 $('#verLink').onclick=e=>{e.preventDefault();document.querySelector('nav button[data-tab=settings]').click();

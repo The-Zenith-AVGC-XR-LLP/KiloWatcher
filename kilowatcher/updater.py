@@ -37,6 +37,7 @@ log = logging.getLogger("kilowatcher.updater")
 CHECK_EVERY_S = 3600       # look for a new release every hour
 RECHECK_ON_OPEN_S = 15 * 60  # and when the window opens, if the last look is older
 FIRST_CHECK_S = 120
+CHECK_TIMEOUT_S = 5  # per server address: GitHub has several and one may not answer
 DEFAULT_ASSET = "Kilowatcher.exe"  # manifests from before 1.0.20 name no asset
 
 
@@ -173,7 +174,9 @@ class Updater:
 
     # ----------------------------------------------------------------- check + download
     def check(self) -> None:
-        with self._lock:
+        if not self._lock.acquire(blocking=False):
+            return  # already checking: more clicks must not queue up more checks
+        try:
             reason = self.configured()
             if reason:
                 self.state, self.error = "off", None
@@ -181,8 +184,8 @@ class Updater:
             self.state, self.error = "checking", None
             try:
                 base = base_url()
-                raw = _get(f"{base}/latest/download/latest.json", 64_000)
-                sig = _get(f"{base}/latest/download/latest.json.sig", 4_000)
+                raw = _get(f"{base}/latest/download/latest.json", 64_000, CHECK_TIMEOUT_S)
+                sig = _get(f"{base}/latest/download/latest.json.sig", 4_000, CHECK_TIMEOUT_S)
                 m = verify_manifest(raw, sig, public_key())
                 self.last_check = time.time()
                 self.latest = m
@@ -200,6 +203,8 @@ class Updater:
                 self.error = msg
                 log.warning("update check failed: %s", e)
                 return
+        finally:
+            self._lock.release()
         if self.state == "ready" and config.load().get("auto_update", True) \
                 and not self.window_visible():
             self.install()
